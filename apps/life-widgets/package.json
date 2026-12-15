@@ -1,0 +1,6 @@
+{
+  "name": "@life-apps/life-widgets",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --experimental-strip-types tests/test.ts && node --experimental-strip-types tests/test_review1.ts" }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "life-apps",
+  "private": true,
+  "type": "module",
+  "workspaces": ["apps/*"],
+  "scripts": {
+    "test": "npm test --workspaces --if-present",
+    "privacy": "node scripts/privacy-check.mjs"
+  }
+}
