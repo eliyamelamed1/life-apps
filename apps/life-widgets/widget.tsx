@@ -1,10 +1,11 @@
-// Home-screen widget. Parameter "calendar" = Calendar widget, anything else = Tasks widget.
+// Home-screen widget. Parameter "calendar" = Calendar widget, "styler" = Styler outfit picker, anything else = Tasks widget.
 import { Widget, Script, VStack, HStack, Text, Spacer, Button, Link, Image, Circle, RoundedRectangle } from "scripting"
 import { C, TOPICS, Task, Ev, loadTasks, loadEvents, evWarn, getUI, getOv, setOv, todayKey, addDays, dayLabel, shortDate, headDate, ymd } from "./lib"
 import { ToggleTask, SetTab, Page, CalDay, CalMonth } from "./app_intents"
+import { StylerWidget, STYLER_BG } from "./styler_widget"
 
 const fam = Widget.family, small = fam === "systemSmall", large = !small && fam !== "systemMedium" // large, extra-large, any tall size
-const isCal = (Widget.parameter ?? "").toLowerCase().includes("cal")
+const isCal = (Widget.parameter ?? "").toLowerCase().includes("cal"), isStyler = (Widget.parameter ?? "").toLowerCase().includes("styl")
 const T = todayKey()
 const W = (Widget.displaySize?.width ?? 338) - 22, H = (Widget.displaySize?.height ?? 354) - 22
 const pill = (bg: string) => ({ background: bg, clipShape: { type: "rect", cornerRadius: 6 } as any })
@@ -245,6 +246,7 @@ async function CalendarWidget() {
 }
 
 async function main() {
+  if (isStyler) { Widget.present(<VStack widgetBackground={{ light: STYLER_BG, dark: STYLER_BG }}>{StylerWidget()}</VStack>, { reloadPolicy: { policy: "never" } } as any); return }
   const view = isCal ? await CalendarWidget() : await TasksWidget()
   Widget.present(<VStack widgetBackground={{ light: C.bg, dark: C.bg }}>{view}</VStack>, { reloadPolicy: { policy: "after", date: new Date(Math.min(Date.now() + 15 * 60e3, new Date(addDays(T, 1) + "T00:00:30").getTime())) } })
 }

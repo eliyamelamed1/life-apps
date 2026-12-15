@@ -2,7 +2,7 @@
 // Scores a look {t, l, b, s} (tee, layer, bottoms, shoes ids). Higher = better; >= 3.5 = green.
 
 export const AT = {
-  T02:{L:.2,f:'e',h:35,s:.15,tx:'jersey',fm:1.5,pt:'stripe'},T03:{L:1,f:'n',s:0,tx:'jersey',fm:0},T04:{L:0,f:'n',s:0,tx:'jersey',fm:1.5},T05:{L:1,f:'n',s:0,tx:'jersey',fm:1.5},
+  T02:{L:.2,f:'e',h:35,s:.15,tx:'jersey',fm:1.5,pt:'stripe'},T03:{L:1,f:'n',s:0,tx:'jersey',fm:0},T04:{L:0,f:'n',s:0,tx:'jersey',fm:1.5},T05:{L:1,f:'n',s:0,tx:'jersey',fm:1.5},T15:{L:.35,f:'n',h:100,s:.2,tx:'jersey',fm:1.5},T16:{L:.1,f:'n',h:45,s:.12,tx:'jersey',fm:1.5},
           T06:{L:.3,f:'e',h:35,s:.25,tx:'jersey',fm:1.5},T07:{L:.85,f:'e',h:25,s:.4,tx:'jersey',fm:1.5},T08:{L:.7,f:'n',s:0,tx:'jersey',fm:1.5},T09:{L:.25,f:'b',h:205,s:.3,tx:'jersey',fm:1.5},
           T10:{L:.75,f:'e',h:25,s:.4,tx:'jersey',fm:1,pt:'graphic'},T11:{L:.1,f:'e',h:45,s:.12,tx:'jersey',fm:1,pt:'graphic'},T12:{L:.1,f:'e',h:45,s:.12,tx:'jersey',fm:1,pt:'graphic'},T13:{L:.95,f:'n',s:0,tx:'jersey',fm:1,pt:'graphic'},T14:{L:.55,f:'n',s:0,tx:'jersey',fm:1,pt:'graphic'},
           K01:{L:.2,f:'e',w:3,h:35,s:.2,tx:'pile',fm:1.5,pt:'ethnic',pal:[[40,.15,.15],[30,.65,.35]]},K02:{L:1,f:'n',w:2,s:0,tx:'fleece',fm:1},K03:{L:.7,f:'b',w:1,h:200,s:.3,tx:'flannel',fm:1.5,pt:'plaid',pal:[[220,.8,.35],[75,.55,.3],[210,.2,.15]]},K04:{L:.2,f:'e',w:1,h:45,s:.15,tx:'flannel',fm:1.5,pt:'plaid',pal:[[45,.15,.15],[25,.85,.35]]},
