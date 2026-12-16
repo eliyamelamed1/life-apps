@@ -1,16 +1,24 @@
 // Widget taps run here, in the background. The app never opens.
 import { AppIntentManager, AppIntentProtocol, Widget } from "scripting"
-import { getOv, setOv, setDone, getUI, setUI } from "./lib"
+import { getOv, setOv, setDone, getUI, setUI, UNDO_MS, getWant, setWant, sleep, withTimeout } from "./lib"
 import { select, setTab, reset, random, toggleFav, rate, isBasic, Tab, lookKey } from "./styler_lib"
 import { getSt, setSt, scorer } from "./styler_store"
 
 export const ToggleTask = AppIntentManager.register({
   name: "ToggleTask", protocol: AppIntentProtocol.AppIntent,
   perform: async ({ id, done, t }: { id: string; done: boolean; t?: any }) => {
-    const ov = getOv(); (ov as any)[id] = { done, at: Date.now(), t }; setOv(ov)   // show the tick right away
+    const at = Date.now(), ov = getOv(); ov[id] = { done, at, t }; setOv(ov)   // show the tick right away
+    setWant(id, done, at) // last tap's wish; redraws never prune it
     Widget.reloadAll()
-    try { await setDone(id, done) } catch (e) { const o = getOv(); delete o[id]; setOv(o) } // undo on failure
+    // keep the ticked task a few seconds (tap again to undo), then redraw so it disappears; runs alongside the Notion write
+    const hide = done ? sleep(UNDO_MS + 300).then(() => Widget.reloadAll()) : null
+    try {
+      await withTimeout(setDone(id, done), 10e3)
+      const w = getWant(id) // tapped again meanwhile with the other value: make sure Notion ends on the last tap
+      if (w && w.at !== at && w.done !== done) await withTimeout(setDone(id, w.done), 10e3)
+    } catch (e) { const o = getOv(); if (o[id]?.at === at) { delete o[id]; setOv(o) } } // undo on failure
     Widget.reloadAll()
+    if (hide) await hide
   }
 })
 export const SetTab = AppIntentManager.register({

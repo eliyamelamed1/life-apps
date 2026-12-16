@@ -45,9 +45,35 @@ export const getUI = (): UI => {
 }
 export const setUI = (p: Partial<UI>) => Storage.set("ui", { ...getUI(), ...p, day: todayKey() })
 // Optimistic ticks: shown at once, kept until Notion agrees (max 15 min)
-type Ov = Record<string, { done: boolean; at: number }>
+export type Ov = Record<string, { done: boolean; at: number; t?: Task }>
 export const getOv = (): Ov => Storage.get<Ov>("ov") ?? {}
 export const setOv = (o: Ov) => Storage.set("ov", o)
+// A ticked task stays (checked) this long so a second tap can undo it, then it hides. Only open tasks show after that.
+export const UNDO_MS = 5000
+export const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
+// The last tap per task (kept 15 min). Lets an earlier, slower Notion write be corrected to the last tap.
+type Want = Record<string, { done: boolean; at: number }>
+export const getWant = (id: string) => (Storage.get<Want>("want") ?? {})[id] ?? null
+export const setWant = (id: string, done: boolean, at: number) => {
+  const w = Storage.get<Want>("want") ?? {}; for (const k in w) if (at - w[k].at > 15 * 60e3) delete w[k]
+  w[id] = { done, at }; Storage.set("want", w)
+}
+const OV_MAX = 15 * 60e3
+export type Row = Task & { done: boolean }
+// Merge the open Notion tasks with recent ticks. Mutates ov (drops finished entries); changed = ov needs saving.
+export function mergeTicks(tasks: Task[], ov: Ov, now: number): { rows: Row[]; changed: boolean; nextHide: number | null } {
+  const rows: Row[] = tasks.map(t => ({ ...t, done: false })), hide = new Set<string>(); let changed = false, nextHide: number | null = null
+  for (const id in ov) {
+    const o = ov[id], inList = rows.find(r => r.id === id)
+    if (now - o.at > OV_MAX || (!o.done && inList)) { delete ov[id]; changed = true; continue }
+    if (o.done) {
+      if (now - o.at >= UNDO_MS) { hide.add(id); continue }               // undo time over: hide it
+      nextHide = Math.min(nextHide ?? Infinity, o.at + UNDO_MS)
+      if (inList) inList.done = true; else if (o.t) rows.push({ ...o.t, id, done: true })
+    } else if (!inList && o.t) rows.push({ ...o.t, id, done: false })     // unticked after Notion already dropped it
+  }
+  return { rows: rows.filter(r => !hide.has(r.id)), changed, nextHide }
+}
 
 // ---------- Notion ----------
 export const token = () => Keychain.get("notion_token")

@@ -1,6 +1,6 @@
 // Home-screen widget. Parameter "calendar" = Calendar widget, "styler" = Styler outfit picker, anything else = Tasks widget.
 import { Widget, Script, VStack, HStack, Text, Spacer, Button, Link, Image, Circle, RoundedRectangle } from "scripting"
-import { C, TOPICS, Task, Ev, loadTasks, loadEvents, evWarn, getUI, getOv, setOv, todayKey, addDays, dayLabel, shortDate, headDate, ymd } from "./lib"
+import { C, TOPICS, Row, Ev, loadTasks, loadEvents, evWarn, getUI, getOv, setOv, mergeTicks, todayKey, addDays, dayLabel, shortDate, headDate, ymd } from "./lib"
 import { ToggleTask, SetTab, Page, CalDay, CalMonth } from "./app_intents"
 import { StylerWidget, STYLER_BG } from "./styler_widget"
 
@@ -20,7 +20,6 @@ function Header({ title, right }: { title: string; right?: any }) {
 }
 
 // ---------------- TASKS ----------------
-type Row = Task & { done: boolean }
 function TaskRow({ t }: { t: Row }) {
   const late = !!t.due && t.due < T
   const meta = t.tm ?? (late ? shortDate(t.due!) : t.due && t.due > T ? dayLabel(t.due) : "")
@@ -60,22 +59,19 @@ function Tabs({ tab }: { tab: string }) {
       <Button buttonStyle="plain" intent={SetTab(k)}><Text font={10} padding={{ horizontal: 7 }} frame={{ height: 18 }} foregroundStyle={tab === k ? C.text : C.dim} background={tab === k ? "#2f2f2f" : "#1a1a1a"} clipShape={{ type: "rect", cornerRadius: 5 }}>{l}</Text></Button>)}
   </HStack>
 }
+let NEXT_HIDE: number | null = null // when a just-ticked task should disappear (redraw then)
 async function taskRows() {
   const { tasks, stale, err } = await loadTasks()
-  // merge optimistic ticks
-  const ov = getOv(), now = Date.now(); let changed = false
-  const rows: Row[] = tasks.map(t => ({ ...t, done: false }))
-  for (const id in ov) {
-    const o = ov[id] as any, inList = rows.find(r => r.id === id)
-    if (now - o.at > 15 * 60e3 || (!o.done && inList)) { delete ov[id]; changed = true; continue }
-    if (inList) inList.done = o.done; else if (o.done && o.t) rows.push({ ...o.t, done: true })
-  }
-  if (changed) setOv(ov)
+  // merge optimistic ticks: a ticked task stays a few seconds (tap again to undo), then only open tasks show
+  const ov = getOv(), m = mergeTicks(tasks, ov, Date.now())
+  if (m.changed) setOv(ov)
+  NEXT_HIDE = m.nextHide
+  const rows = m.rows
   rows.sort((a, b) => (a.due ?? T).localeCompare(b.due ?? T) || (a.tm ?? "99").localeCompare(b.tm ?? "99"))
   return { rows, stale, err }
 }
 async function TasksWidget() {
-  const { rows, stale } = await taskRows()
+  const { rows, stale, err } = await taskRows()
   const ui = getUI(), tab = small ? "today" : ui.tab
   const L = rows.filter(t => tab === "all" ? true : tab === "next" ? !!t.due && t.due > T : (!t.due || t.due <= T || t.myDay))
   const left = rows.filter(t => !t.done && (!t.due || t.due <= T)).length, late = rows.filter(t => !t.done && t.due && t.due < T).length
@@ -136,16 +132,17 @@ function dayList(evs: Ev[], rows: Row[], sel: string, n: number, heads: boolean)
   const hol = evs.filter(e => e.day === sel && e.hol), ev = evs.filter(e => e.day === sel && !e.hol)
   const over = sel === T ? rows.filter(t => t.due && t.due < T) : []
   const tk = rows.filter(t => sel === T ? (!t.due || t.due === T || (t.myDay && !(t.due && t.due < T))) : t.due === sel)
-  const groups: [string, string, string, any[]][] = [
-    ["Holiday", C.holDot, "✦", hol.map(e => <EvRow e={e} />)],
-    ["Events", C.ev, "●", ev.map(e => <EvRow e={e} />)],
-    ["Overdue", C.over, "!", over.map(t => <TaskRow t={t} />)],
-    ["Tasks", C.task, "☐", tk.map(t => <TaskRow t={t} />)]]
+  const open = (l: Row[]) => l.filter(t => !t.done).length // counters count open tasks only
+  const groups: [string, string, string, any[], number][] = [
+    ["Holiday", C.holDot, "✦", hol.map(e => <EvRow e={e} />), hol.length],
+    ["Events", C.ev, "●", ev.map(e => <EvRow e={e} />), ev.length],
+    ["Overdue", C.over, "!", over.map(t => <TaskRow t={t} />), open(over)],
+    ["Tasks", C.task, "☐", tk.map(t => <TaskRow t={t} />), open(tk)]]
   const out: any[] = []; let used = 0
-  for (const [label, color, ic, items] of groups) {
+  for (const [label, color, ic, items, cnt] of groups) {
     if (!items.length || used >= n) continue
     const room = n - used - (heads ? 1 : 0); if (room <= 0) break
-    if (heads) out.push(<GroupHead label={label} color={color} ic={ic} n={items.length} />)
+    if (heads) out.push(<GroupHead label={label} color={color} ic={ic} n={cnt} />)
     out.push(...items.slice(0, room)); used += (heads ? 1 : 0) + Math.min(room, items.length)
   }
   return out
@@ -248,6 +245,6 @@ async function CalendarWidget() {
 async function main() {
   if (isStyler) { Widget.present(<VStack widgetBackground={{ light: STYLER_BG, dark: STYLER_BG }}>{StylerWidget()}</VStack>, { reloadPolicy: { policy: "never" } } as any); return }
   const view = isCal ? await CalendarWidget() : await TasksWidget()
-  Widget.present(<VStack widgetBackground={{ light: C.bg, dark: C.bg }}>{view}</VStack>, { reloadPolicy: { policy: "after", date: new Date(Math.min(Date.now() + 15 * 60e3, new Date(addDays(T, 1) + "T00:00:30").getTime())) } })
+  Widget.present(<VStack widgetBackground={{ light: C.bg, dark: C.bg }}>{view}</VStack>, { reloadPolicy: { policy: "after", date: new Date(Math.min(Date.now() + 15 * 60e3, new Date(addDays(T, 1) + "T00:00:30").getTime(), NEXT_HIDE ? NEXT_HIDE + 500 : Infinity)) } })
 }
 main()
