@@ -42,7 +42,7 @@ function Setup() {
     setMsg("Checking…"); const r = await testToken(tok.trim())
     if (r === "ok") { Keychain.set("notion_token", tok.trim()); clearCache(); Widget.reloadAll(); setMsg("Connected to Notion ✓") } else setMsg(r)
   }
-  const prev = (family: any, param: string) => Widget.preview({ family, parameters: { options: { Tasks: "tasks", Calendar: "calendar", Styler: "styler" }, default: param } })
+  const prev = (family: any, param: string) => Widget.preview({ family, parameters: { options: { Home: "home", Tasks: "tasks", Calendar: "calendar", Styler: "styler" }, default: param } })
   return <NavigationStack>
     <List navigationTitle="Life Widgets" toolbar={{ cancellationAction: <Button title="Close" action={dismiss} /> }}>
       <Section header={<Text>1 · Notion</Text>} footer={<Text>Paste an internal integration token. In Notion, share the Tasks database with that integration.</Text>}>
@@ -66,6 +66,7 @@ function Setup() {
         {smsg ? <Text font="caption">{smsg}</Text> : null}
       </Section>
       <Section header={<Text>4 · Preview</Text>}>
+        <Button title="Home · large" action={() => prev("systemLarge", "Home")} />
         <Button title="Tasks · medium" action={() => prev("systemMedium", "Tasks")} />
         <Button title="Tasks · large" action={() => prev("systemLarge", "Tasks")} />
         <Button title="Calendar · large" action={() => prev("systemLarge", "Calendar")} />
