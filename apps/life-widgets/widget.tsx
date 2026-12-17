@@ -1,7 +1,7 @@
 // Home-screen widget. Parameter "calendar" = Calendar widget, anything else = Tasks widget.
 import { Widget, Script, VStack, HStack, Text, Spacer, Button, Link, Image, Circle, RoundedRectangle } from "scripting"
 import { C, TOPICS, Task, Ev, loadTasks, loadEvents, evWarn, getUI, getOv, setOv, todayKey, addDays, dayLabel, shortDate, headDate, ymd } from "./lib"
-import { ToggleTask, SetTab, Page, CalDay, CalMonth } from "./app_intents"
+import { ToggleTask, SetTab, Page, CalDay, CalMonth, Refresh } from "./app_intents"
 
 const fam = Widget.family, small = fam === "systemSmall", large = !small && fam !== "systemMedium" // large, extra-large, any tall size
 const isCal = (Widget.parameter ?? "").toLowerCase().includes("cal")
@@ -226,11 +226,12 @@ async function CalendarWidget() {
   const title = base.toLocaleDateString("en-US", { month: "long", year: "numeric" })
   const ch = Math.max(26, Math.min(54, Math.floor((H * 0.56 - 35) / grid.length)))
   const list = dayList(evs, rows, sel, Math.max(3, Math.floor((H - 22 - 15 - grid.length * (ch + 2) - 26 - 32 - (evWarn() ? 13 : 0)) / 21)), true)
+  const refreshBtn = <Button buttonStyle="plain" intent={Refresh()}><Text font={12} foregroundStyle="#cfcfcf" frame={{ width: 24, height: 20 }} {...pill("#2c2c2c")}>↻</Text></Button>
   const navBtn = (d: number, s: string) => <Button buttonStyle="plain" intent={CalMonth(d)}><Text font={13} foregroundStyle="#cfcfcf" frame={{ width: 24, height: 20 }} {...pill("#2c2c2c")}>{s}</Text></Button>
   return <VStack alignment="leading" spacing={2} padding={11}>
     <HStack spacing={5} frame={{ height: 20 }}>
-      <Text font={14.5} fontWeight="bold" foregroundStyle={C.text}>{title}</Text><Spacer />
-      {navBtn(-1, "‹")}{navBtn(1, "›")}
+      <Text font={14.5} fontWeight="bold" foregroundStyle={C.text} lineLimit={1}>{title}</Text><Spacer />
+      {navBtn(-1, "‹")}{navBtn(1, "›")}{refreshBtn}
     </HStack>
     <HStack spacing={0}>{["S", "M", "T", "W", "T", "F", "S"].map(x => <Text font={9} foregroundStyle="#7f7f7f" frame={{ width: Math.floor(W / 7) }}>{x}</Text>)}</HStack>
     {grid.map(r => <HStack spacing={0}>{r.map(k => k ? <MonthCell k={k} evs={evs} rows={rows} sel={sel} h={ch} w={Math.floor(W / 7)} /> : <Spacer frame={{ width: Math.floor(W / 7), height: 1 }} />)}</HStack>)}

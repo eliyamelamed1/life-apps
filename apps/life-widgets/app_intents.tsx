@@ -1,6 +1,6 @@
 // Widget taps run here, in the background. The app never opens.
 import { AppIntentManager, AppIntentProtocol, Widget } from "scripting"
-import { getOv, setOv, setDone, getUI, setUI } from "./lib"
+import { getOv, setOv, setDone, getUI, setUI, clearCache } from "./lib"
 
 export const ToggleTask = AppIntentManager.register({
   name: "ToggleTask", protocol: AppIntentProtocol.AppIntent,
@@ -28,4 +28,8 @@ export const CalDay = AppIntentManager.register({
 export const CalMonth = AppIntentManager.register({
   name: "CalMonth", protocol: AppIntentProtocol.AppIntent,
   perform: async (delta: number) => { const ui = getUI(); setUI({ calMonth: ui.calMonth + delta, calSel: null }); Widget.reloadAll() }
+})
+export const Refresh = AppIntentManager.register({ // ↻ on the widget: drop cached tasks/events so Notion + Google are read again now
+  name: "Refresh", protocol: AppIntentProtocol.AppIntent,
+  perform: async () => { clearCache(); Widget.reloadAll() }
 })
