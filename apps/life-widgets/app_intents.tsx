@@ -1,6 +1,8 @@
 // Widget taps run here, in the background. The app never opens.
 import { AppIntentManager, AppIntentProtocol, Widget } from "scripting"
 import { getOv, setOv, setDone, getUI, setUI, clearCache } from "./lib"
+import { select, setTab, reset, random, toggleFav, rate, isBasic, Tab, lookKey } from "./styler_lib"
+import { getSt, setSt, scorer } from "./styler_store"
 
 export const ToggleTask = AppIntentManager.register({
   name: "ToggleTask", protocol: AppIntentProtocol.AppIntent,
@@ -32,4 +34,35 @@ export const CalMonth = AppIntentManager.register({
 export const Refresh = AppIntentManager.register({ // ↻ on the widget: drop cached tasks/events so Notion + Google are read again now
   name: "Refresh", protocol: AppIntentProtocol.AppIntent,
   perform: async () => { clearCache(); Widget.reloadAll() }
+})
+
+// ---------------- STYLER ----------------
+const styler = (f: (st: ReturnType<typeof getSt>) => ReturnType<typeof getSt>) => { setSt(f(getSt())); Widget.reloadAll() }
+export const StylerTap = AppIntentManager.register({
+  name: "StylerTap", protocol: AppIntentProtocol.AppIntent,
+  perform: async ({ tab, id }: { tab: Tab; id: string }) => styler(st => select(st, tab, id))
+})
+export const StylerTab = AppIntentManager.register({
+  name: "StylerTab", protocol: AppIntentProtocol.AppIntent,
+  perform: async (tab: Tab) => styler(st => setTab(st, tab))
+})
+export const StylerReset = AppIntentManager.register({
+  name: "StylerReset", protocol: AppIntentProtocol.AppIntent,
+  perform: async () => styler(reset)
+})
+export const StylerRandom = AppIntentManager.register({
+  name: "StylerRandom", protocol: AppIntentProtocol.AppIntent,
+  perform: async () => styler(st => random(st, Math.random, scorer(st)))
+})
+export const StylerFav = AppIntentManager.register({
+  name: "StylerFav", protocol: AppIntentProtocol.AppIntent,
+  perform: async () => styler(st => isBasic(st.look) ? st : toggleFav(st))
+})
+export const StylerRate = AppIntentManager.register({ // 👎 also swaps to a new look, as in the dashboard
+  name: "StylerRate", protocol: AppIntentProtocol.AppIntent,
+  perform: async (v: 1 | -1) => styler(st => {
+    if (isBasic(st.look)) return st
+    const r = rate(st, v)
+    return v < 0 && r.pref.no[lookKey(st.look)] ? random(r, Math.random, scorer(r)) : r
+  })
 })

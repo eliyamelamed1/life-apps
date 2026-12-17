@@ -1,0 +1,7 @@
+{
+  "name": "@life-apps/styler-scorer",
+  "private": true,
+  "type": "module",
+  "main": "scorer.js",
+  "scripts": { "test": "node --test test/*.test.js" }
+}
