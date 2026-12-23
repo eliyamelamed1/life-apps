@@ -1,0 +1,3002 @@
+/* Progress page — every class is pr- prefixed; every selector scoped under .pg-progress */
+.pg-progress {
+  position: relative;
+  height: 100%;
+  max-height: 800px;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 28px 0;
+  box-sizing: border-box;
+  color: var(--tx);
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.pg-progress * {
+  box-sizing: border-box;
+}
+.pg-progress button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  padding: 0;
+  text-align: left;
+  min-height: 0;
+  height: auto;
+}
+.pg-progress .pr-h1 {
+  font-size: 24px;
+  font-weight: 600;
+  margin: 0;
+  line-height: 1.2;
+}
+.pg-progress .pr-h2 {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
+  line-height: 1.3;
+}
+.pg-progress .pr-h3 {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  line-height: 1.3;
+}
+.pg-progress .pr-ic {
+  width: 20px;
+  flex: 0 0 20px;
+  text-align: center;
+}
+.pg-progress .pr-a {
+  color: var(--pri);
+  text-decoration: none;
+}
+.pg-progress .pr-a:hover {
+  text-decoration: underline;
+}
+.pg-progress .pr-em {
+  font-size: 12.5px;
+  color: var(--mut);
+  padding: 6px 0;
+}
+.pg-progress button:focus-visible,
+.pg-progress a:focus-visible,
+.pg-progress input:focus-visible {
+  outline: 2px solid #bcd3f7;
+  outline-offset: 1px;
+}
+
+/* shared components (identical on all v2 pages) */
+.pg-progress .pr-sh {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  min-height: 28px;
+}
+.pg-progress .pr-meta {
+  font-size: 12px;
+  color: var(--mut);
+}
+.pg-progress .pr-ctl {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pg-progress .pr-btn {
+  background: var(--pri);
+  color: #fff;
+  border-radius: 7px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.pg-progress .pr-btn:hover {
+  background: var(--pri2);
+}
+.pg-progress .pr-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.pg-progress .pr-btn2 {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 5px 11px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.pg-progress .pr-btn2:hover {
+  background: #f6f6f8;
+}
+.pg-progress .pr-btn2:disabled {
+  color: var(--mut);
+  cursor: default;
+  background: #fff;
+}
+.pg-progress .pr-ib {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 18px;
+  line-height: 28px;
+  color: var(--mut);
+  text-align: center;
+  flex: 0 0 28px;
+}
+.pg-progress .pr-ib:hover {
+  background: #f0f0f3;
+}
+.pg-progress .pr-ddw {
+  position: relative;
+  display: inline-block;
+}
+.pg-progress .pr-dd {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 9px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.pg-progress .pr-cv {
+  font-size: 10px;
+  color: var(--mut);
+  margin-left: 2px;
+}
+.pg-progress .pr-pop {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 30;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+  padding: 4px;
+  min-width: 150px;
+  display: none;
+}
+.pg-progress .pr-pop.pr-on {
+  display: block;
+}
+.pg-progress .pr-pi {
+  display: block;
+  width: 100%;
+  padding: 6px 10px;
+  font-size: 13px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.pg-progress .pr-pi:hover {
+  background: #f6f6f8;
+}
+.pg-progress .pr-pi.pr-cur {
+  background: var(--acc);
+  color: var(--pri);
+}
+.pg-progress .pr-seg {
+  display: inline-flex;
+  background: var(--chip);
+  border-radius: 7px;
+  padding: 2px;
+  gap: 2px;
+}
+.pg-progress .pr-segb {
+  padding: 4px 10px;
+  border-radius: 5px;
+  font-size: 12.5px;
+  color: #52525b;
+}
+.pg-progress .pr-segb.pr-on {
+  background: #fff;
+  color: var(--pri);
+  font-weight: 500;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+/* header */
+.pg-progress .pr-hd {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  flex: 0 0 auto;
+}
+.pg-progress .pr-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--mut);
+}
+.pg-progress .pr-today.pr-on {
+  color: var(--tx);
+  font-weight: 500;
+}
+.pg-progress .pr-chip {
+  background: var(--chip);
+  border-radius: 10px;
+  padding: 1px 7px;
+  font-size: 12px;
+  color: var(--tx);
+}
+.pg-progress .pr-hc {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* body */
+.pg-progress .pr-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 32px;
+}
+.pg-progress .pr-lc,
+.pg-progress .pr-rc {
+  min-height: 0;
+  overflow: auto;
+  padding: 16px 2px 20px 0;
+}
+.pg-progress .pr-rc.pr-hasdet {
+  padding-top: 12px;
+}
+.pg-progress .pr-sec {
+  padding: 0 0 14px;
+}
+.pg-progress .pr-sec + .pr-sec {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.pg-progress .pr-sl {
+  font-size: 12px;
+  color: var(--mut);
+  margin: 6px 0 2px;
+}
+.pg-progress .pr-tg {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--mut);
+  margin: 10px 0 2px;
+  font-weight: 500;
+}
+
+/* skill rows */
+.pg-progress .pr-sk {
+  display: block;
+  width: 100%;
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--line);
+  border-radius: 6px;
+}
+.pg-progress .pr-sk:hover {
+  background: var(--side);
+}
+.pg-progress .pr-sk.pr-sel {
+  background: var(--acc);
+}
+.pg-progress .pr-skh {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pg-progress .pr-nm {
+  font-size: 14px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.pg-progress .pr-sk.pr-q .pr-nm {
+  color: #3f3f46;
+}
+.pg-progress .pr-badge {
+  font-size: 11px;
+  line-height: 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0 7px;
+  color: var(--mut);
+  flex: 0 0 auto;
+  font-weight: 400;
+}
+.pg-progress .pr-badge.pr-on {
+  color: var(--pri);
+  border-color: #cfdcf6;
+  background: var(--acc);
+}
+.pg-progress .pr-pc {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--mut);
+}
+.pg-progress .pr-bar {
+  display: block;
+  height: 4px;
+  background: var(--chip);
+  border-radius: 3px;
+  margin: 6px 0 4px 28px;
+  overflow: hidden;
+}
+.pg-progress .pr-bari {
+  display: block;
+  height: 100%;
+  background: var(--pri);
+  border-radius: 3px;
+}
+.pg-progress .pr-det .pr-bar {
+  margin: 4px 0 10px;
+}
+.pg-progress .pr-nw {
+  display: block;
+  font-size: 12px;
+  color: var(--tx);
+  margin: 4px 0 2px 28px;
+}
+.pg-progress .pr-mt {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--mut);
+  margin-left: 28px;
+}
+.pg-progress .pr-mtr {
+  margin-left: auto;
+}
+
+/* year strip A: one daily strip */
+.pg-progress .pr-grid {
+  display: grid;
+  grid-template-columns: repeat(53, 9px);
+  grid-auto-rows: auto;
+  column-gap: 2px;
+  width: max-content;
+}
+.pg-progress .pr-wk {
+  display: grid;
+  grid-template-rows: repeat(7, 9px);
+  row-gap: 2px;
+}
+.pg-progress .pr-cell {
+  display: block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--chip);
+}
+.pg-progress .pr-cell.pr-x {
+  background: transparent;
+}
+.pg-progress .pr-cell.pr-f {
+  background: #f7f7f9;
+}
+.pg-progress .pr-cell.pr-t {
+  outline: 1.5px solid var(--tx);
+  outline-offset: 0;
+}
+.pg-progress .pr-mons {
+  display: grid;
+  grid-template-columns: repeat(53, 9px);
+  column-gap: 2px;
+  font-size: 10.5px;
+  color: var(--mut);
+  height: 14px;
+  width: max-content;
+}
+.pg-progress .pr-mon {
+  white-space: nowrap;
+}
+.pg-progress .pr-lg {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  justify-content: flex-end;
+  font-size: 10.5px;
+  color: var(--mut);
+  margin-top: 6px;
+  width: 583px;
+  max-width: 100%;
+}
+.pg-progress .pr-lgc {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  display: inline-block;
+}
+.pg-progress .pr-lg span {
+  margin: 0 3px;
+}
+/* year strip B: one row per skill, one cell per week */
+.pg-progress .pr-srows {
+  display: grid;
+  grid-template-columns: 84px repeat(var(--pr-n, 53), 7px) 40px;
+  column-gap: 2px;
+  row-gap: 6px;
+  align-items: center;
+  width: max-content;
+  font-size: 12px;
+}
+.pg-progress .pr-srl {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-right: 6px;
+}
+.pg-progress .pr-srm {
+  font-size: 10.5px;
+  color: var(--mut);
+  white-space: nowrap;
+  overflow: visible;
+  width: 7px;
+  height: 13px;
+}
+.pg-progress .pr-src {
+  display: block;
+  width: 7px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--chip);
+}
+.pg-progress .pr-src.pr-f {
+  background: #f7f7f9;
+}
+.pg-progress .pr-srt {
+  font-size: 12px;
+  color: var(--mut);
+  text-align: right;
+}
+
+/* next up */
+.pg-progress .pr-nl {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  width: 100%;
+  padding: 4px 0;
+}
+.pg-progress .pr-nlt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.pg-progress .pr-nlname {
+  font-size: 13.5px;
+  overflow-wrap: anywhere;
+}
+.pg-progress .pr-nlmeta {
+  font-size: 12px;
+  color: var(--mut);
+  overflow-wrap: anywhere;
+}
+.pg-progress .pr-nr {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  border-radius: 6px;
+  padding: 4px 2px;
+}
+.pg-progress .pr-nr:hover {
+  background: var(--side);
+}
+.pg-progress .pr-nr.pr-sel {
+  background: var(--acc);
+}
+.pg-progress .pr-cvb {
+  width: 18px;
+  flex: 0 0 18px;
+  color: var(--mut);
+  font-size: 11px;
+  text-align: center;
+  line-height: 19px;
+}
+.pg-progress .pr-nn {
+  display: flex;
+  gap: 4px;
+  align-items: flex-start;
+  min-width: 0;
+  flex: 1;
+}
+.pg-progress .pr-star {
+  width: 22px;
+  flex: 0 0 22px;
+  color: #c4c4cc;
+  font-size: 13px;
+  text-align: center;
+  line-height: 19px;
+}
+.pg-progress .pr-star.pr-on {
+  color: #d39b00;
+}
+.pg-progress .pr-nsteps {
+  margin: 0 0 6px 24px;
+  border-left: 1px solid var(--line);
+  padding-left: 10px;
+}
+.pg-progress .pr-ns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  padding: 2px 0;
+}
+.pg-progress .pr-nsd {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1px solid #c4c4cc;
+  flex: 0 0 auto;
+}
+.pg-progress .pr-ns.pr-done .pr-nsd {
+  background: var(--pri);
+  border-color: var(--pri);
+}
+.pg-progress .pr-ns.pr-next .pr-nsd {
+  border-color: var(--pri);
+}
+.pg-progress .pr-ns.pr-done .pr-nst {
+  color: var(--mut);
+  text-decoration: line-through;
+}
+.pg-progress .pr-nsm {
+  margin-left: auto;
+  font-style: normal;
+  color: var(--mut);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.pg-progress .pr-more {
+  font-size: 12.5px;
+  color: var(--pri);
+  margin-top: 6px;
+}
+
+/* wins & sessions */
+.pg-progress .pr-wn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  padding: 4px 0;
+}
+.pg-progress .pr-wnm,
+.pg-progress .pr-ssm {
+  margin-left: auto;
+  font-style: normal;
+  font-size: 12px;
+  color: var(--mut);
+  white-space: nowrap;
+}
+.pg-progress .pr-ss {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.pg-progress .pr-ss:last-child {
+  border-bottom: 0;
+}
+.pg-progress .pr-ssh {
+  display: block;
+  font-weight: 500;
+  font-size: 13.5px;
+}
+.pg-progress .pr-ssn {
+  display: block;
+  font-size: 12px;
+  color: var(--mut);
+}
+
+/* detail */
+.pg-progress .pr-det {
+  font-size: 13.5px;
+}
+.pg-progress .pr-dhd {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: flex-start;
+  height: auto;
+}
+.pg-progress .pr-dt {
+  min-width: 0;
+  flex: 1;
+}
+.pg-progress .pr-dact {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+.pg-progress .pr-td {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  background: var(--side);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 7px 9px;
+  font-size: 12.5px;
+  margin: 12px 0 6px;
+}
+.pg-progress .pr-tdk {
+  font-weight: 500;
+}
+.pg-progress .pr-tdn {
+  color: var(--mut);
+  flex: 1;
+  min-width: 120px;
+}
+.pg-progress .pr-tdok {
+  color: var(--pri);
+}
+.pg-progress .pr-ql {
+  color: var(--pri);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.pg-progress .pr-nwb {
+  font-size: 12.5px;
+  padding: 8px 0 2px;
+}
+.pg-progress .pr-lab {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--mut);
+  font-weight: 500;
+  margin: 14px 0 6px;
+}
+.pg-progress .pr-labm {
+  font-weight: 400;
+}
+.pg-progress .pr-lad {
+  display: flex;
+  flex-direction: column;
+}
+.pg-progress .pr-lst {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 13px;
+}
+.pg-progress .pr-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid #d4d4d8;
+  font-size: 10.5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--mut);
+  flex: 0 0 auto;
+}
+.pg-progress .pr-lst.pr-got .pr-dot {
+  background: var(--pri);
+  border-color: var(--pri);
+  color: #fff;
+}
+.pg-progress .pr-lst.pr-got .pr-lstn {
+  color: var(--mut);
+}
+.pg-progress .pr-lst.pr-now .pr-dot {
+  border-color: var(--pri);
+  color: var(--pri);
+  font-weight: 600;
+}
+.pg-progress .pr-lst.pr-now .pr-lstn {
+  font-weight: 500;
+}
+.pg-progress .pr-lstm {
+  margin-left: auto;
+  font-style: normal;
+  font-size: 12px;
+  color: var(--mut);
+}
+.pg-progress .pr-kv {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  gap: 8px;
+  font-size: 12.5px;
+  padding: 3px 0;
+}
+.pg-progress .pr-kvk {
+  font-weight: 500;
+  color: var(--mut);
+}
+.pg-progress .pr-tr {
+  display: flex;
+  flex-direction: column;
+}
+.pg-progress .pr-path {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+}
+.pg-progress .pr-pli {
+  padding: 2px 0;
+}
+.pg-progress .pr-plw {
+  font-style: normal;
+  color: var(--mut);
+  margin-left: 6px;
+  font-size: 11.5px;
+}
+.pg-progress .pr-songs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 6px;
+}
+.pg-progress .pr-sg {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  font-size: 13px;
+  padding: 4px 6px;
+  border-radius: 6px;
+}
+.pg-progress button.pr-sg:hover {
+  background: var(--side);
+}
+.pg-progress .pr-sg.pr-on {
+  background: var(--acc);
+}
+.pg-progress .pr-sg.pr-dn {
+  color: var(--mut);
+}
+.pg-progress .pr-sgm {
+  margin-left: auto;
+  font-style: normal;
+  font-size: 11.5px;
+  color: var(--pri);
+}
+.pg-progress .pr-notion {
+  display: inline-block;
+  margin-top: 14px;
+  font-size: 12.5px;
+}
+
+/* detail: ‹ Back · name + stage · hours + Log · stepper · 12-week chart · Plan / Songs / Sessions rows → sub-views */
+.pg-progress .pr-kl {
+  font-size: 12px;
+  color: var(--mut);
+  font-weight: 400;
+  white-space: nowrap;
+}
+.pg-progress .pr-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 12px 0 6px;
+  margin-left: -6px;
+  border-radius: 8px;
+  color: var(--pri);
+  font-size: 14px;
+  font-weight: 500;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pg-progress .pr-back:hover {
+  background: var(--acc);
+}
+.pg-progress .pr-dhd {
+  align-items: center;
+}
+.pg-progress .pr-dtop {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 4px;
+}
+.pg-progress .pr-dstage {
+  font-size: 13px;
+  color: var(--mut);
+}
+.pg-progress .pr-dhero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 14px 0 6px;
+}
+.pg-progress .pr-dhv {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.pg-progress .pr-dhn {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.pg-progress .pr-stp {
+  display: flex;
+  list-style: none;
+  margin: 14px 0 2px;
+  padding: 0;
+}
+.pg-progress .pr-stpi {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  position: relative;
+  text-align: center;
+}
+.pg-progress .pr-stpi + .pr-stpi::before {
+  content: "";
+  position: absolute;
+  top: 11px;
+  left: calc(-50% + 15px);
+  right: calc(50% + 15px);
+  height: 2px;
+  background: var(--line);
+}
+.pg-progress .pr-stpi.pr-got + .pr-stpi::before {
+  background: var(--pri);
+}
+.pg-progress .pr-stpd {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px solid #d4d4d8;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: var(--mut);
+  position: relative;
+}
+.pg-progress .pr-stpi.pr-got .pr-stpd {
+  background: var(--pri);
+  border-color: var(--pri);
+  color: #fff;
+}
+.pg-progress .pr-stpi.pr-now .pr-stpd {
+  border-color: var(--pri);
+  background: var(--acc);
+  color: var(--pri);
+  font-weight: 600;
+  box-shadow: 0 0 0 3px #dbe6fb;
+}
+.pg-progress .pr-stpl {
+  font-size: 12px;
+  color: var(--mut);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 2px;
+}
+.pg-progress .pr-stpi.pr-now .pr-stpl {
+  color: var(--tx);
+  font-weight: 600;
+}
+.pg-progress .pr-c12 {
+  margin: 16px 0 4px;
+}
+.pg-progress .pr-c12h {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 6px;
+}
+.pg-progress .pr-c12t {
+  font-size: 13px;
+  font-weight: 500;
+}
+.pg-progress .pr-c12b {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 56px;
+}
+.pg-progress .pr-c12c {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+}
+.pg-progress .pr-c12i {
+  display: block;
+  width: 100%;
+  border-radius: 3px;
+  background: #c9daf5;
+}
+.pg-progress .pr-c12i.pr-z {
+  height: 3px;
+  background: #ebebef;
+}
+.pg-progress .pr-c12c.pr-t .pr-c12i {
+  background: var(--pri);
+}
+.pg-progress .pr-c12c.pr-t .pr-c12i.pr-z {
+  background: #8fb3f0;
+}
+.pg-progress .pr-c12x {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+.pg-progress .pr-drows {
+  display: flex;
+  flex-direction: column;
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.pg-progress .pr-drow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 6px;
+  border-bottom: 1px solid var(--line);
+}
+.pg-progress .pr-drow:hover {
+  background: var(--side);
+}
+.pg-progress .pr-dri {
+  width: 22px;
+  flex: none;
+  text-align: center;
+}
+.pg-progress .pr-drl {
+  flex: 1 1 auto;
+  font-weight: 500;
+}
+.pg-progress .pr-drm {
+  max-width: 55%;
+  font-size: 12.5px;
+  color: var(--mut);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pg-progress .pr-drc {
+  flex: none;
+  font-size: 18px;
+  color: var(--mut);
+  line-height: 1;
+}
+.pg-progress .pr-dsubt {
+  margin: 4px 0 2px;
+}
+.pg-progress .pr-dsub {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 6px;
+}
+.pg-progress .pr-dsub .pr-td {
+  margin: 0 0 4px;
+}
+.pg-progress .pr-dbg {
+  position: absolute;
+  inset: 0;
+  background: rgba(24, 24, 27, 0.1);
+  z-index: 19;
+}
+.pg-progress .pr-grab {
+  display: none;
+}
+
+/* p1 A: drawer over the right side */
+.pg-progress .pr-drw {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 380px;
+  background: #fff;
+  border-left: 1px solid var(--line);
+  box-shadow: -8px 0 24px rgba(24, 24, 27, 0.08);
+  padding: 20px 22px;
+  overflow: auto;
+  z-index: 20;
+}
+
+/* log dialog */
+.pg-progress .pr-ov {
+  position: absolute;
+  inset: 0;
+  background: rgba(24, 24, 27, 0.18);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 90px;
+  z-index: 40;
+}
+.pg-progress .pr-dlg {
+  width: 420px;
+  max-width: calc(100% - 24px);
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(24, 24, 27, 0.16);
+  padding: 16px 18px;
+}
+.pg-progress .pr-dlh {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.pg-progress .pr-fl {
+  margin-top: 10px;
+}
+.pg-progress .pr-fll {
+  display: block;
+  font-size: 12px;
+  color: var(--mut);
+  margin-bottom: 4px;
+}
+.pg-progress .pr-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pg-progress .pr-cp {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 3px 10px;
+  font-size: 12.5px;
+}
+.pg-progress .pr-cp.pr-on {
+  background: var(--acc);
+  border-color: #cfdcf6;
+  color: var(--pri);
+  font-weight: 500;
+}
+.pg-progress .pr-frow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-height: 0;
+  border: 0;
+}
+.pg-progress .pr-in {
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--tx);
+  background: #fff;
+  color-scheme: light;
+}
+.pg-progress .pr-note {
+  width: 100%;
+}
+.pg-progress .pr-in:disabled {
+  background: var(--side);
+}
+.pg-progress .pr-mi {
+  width: 64px;
+}
+.pg-progress .pr-u {
+  font-size: 12px;
+  color: var(--mut);
+}
+.pg-progress .pr-ft {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+.pg-progress .pr-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  background: #fff;
+  border: 1px solid #f0d4d3;
+  color: var(--red);
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+  padding: 7px 12px;
+  font-size: 12.5px;
+  z-index: 50;
+  max-width: calc(100% - 32px);
+}
+
+/* one-screen panels: inactive tab / view parts are not shown */
+.pg-progress .pr-off {
+  display: none !important;
+}
+.pg-progress .pr-pvw {
+  display: none;
+}
+.pg-progress .pr-rtp .pr-sh .pr-ctl {
+  gap: 6px;
+}
+.pg-progress .pr-rtp .pr-segb {
+  padding: 4px 8px;
+}
+
+/*PHONE*/
+.pg-progress.pr-narrow {
+  height: auto;
+  max-height: none;
+  min-height: 640px;
+  overflow: visible;
+  padding: 10px 14px 0;
+}
+.pg-progress.pr-narrow .pr-hd {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding-bottom: 8px;
+}
+.pg-progress.pr-narrow .pr-hdt {
+  display: contents;
+}
+.pg-progress.pr-narrow .pr-hc {
+  margin-left: auto;
+  order: 1;
+}
+.pg-progress.pr-narrow .pr-sub {
+  order: 2;
+  width: 100%;
+  margin-top: 0;
+}
+.pg-progress.pr-narrow .pr-pvw {
+  display: block;
+  padding: 8px 0 2px;
+}
+.pg-progress.pr-narrow .pr-pvw .pr-seg {
+  display: flex;
+}
+.pg-progress.pr-narrow .pr-pvw .pr-segb {
+  flex: 1;
+  text-align: center;
+}
+.pg-progress.pr-narrow .pr-body {
+  display: block;
+}
+.pg-progress.pr-narrow .pr-lc,
+.pg-progress.pr-narrow .pr-rc {
+  overflow: visible;
+  padding: 8px 0 0;
+}
+.pg-progress.pr-narrow .pr-sec + .pr-sec {
+  border-top: 0;
+  padding-top: 0;
+}
+.pg-progress.pr-narrow:not(.pr-pv-sk) .pr-v-sk,
+.pg-progress.pr-narrow:not(.pr-pv-nu) .pr-v-nu {
+  display: none;
+}
+.pg-progress.pr-narrow .pr-grid,
+.pg-progress.pr-narrow .pr-mons {
+  grid-template-columns: repeat(53, 5px);
+  column-gap: 1px;
+}
+.pg-progress.pr-narrow .pr-wk {
+  grid-template-rows: repeat(7, 5px);
+  row-gap: 1px;
+}
+.pg-progress.pr-narrow .pr-cell {
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+}
+.pg-progress.pr-narrow .pr-mon {
+  font-size: 9.5px;
+}
+.pg-progress.pr-narrow .pr-lg {
+  width: 318px;
+}
+.pg-progress.pr-narrow .pr-srows {
+  grid-template-columns: 24px repeat(var(--pr-n, 53), 4px) 36px;
+  column-gap: 1px;
+}
+.pg-progress.pr-narrow .pr-srn {
+  display: none;
+}
+.pg-progress.pr-narrow .pr-srm {
+  width: 4px;
+  font-size: 9.5px;
+}
+.pg-progress.pr-narrow .pr-src {
+  width: 4px;
+  border-radius: 1px;
+}
+.pg-progress.pr-narrow .pr-drw {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  padding: 12px 14px;
+  border-left: 0;
+  box-shadow: none;
+}
+.pg-progress.pr-narrow .pr-ov {
+  padding-top: 40px;
+}
+/*/PHONE*/
+/*PHONE-GEN*/
+/* generated from the block above: same rules by container width (plan frame) and viewport (live page) */
+@container (max-width:640px) {
+  .pg-progress {
+    height: auto;
+    max-height: none;
+    min-height: 640px;
+    overflow: visible;
+    padding: 10px 14px 0;
+  }
+  .pg-progress .pr-hd {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    padding-bottom: 8px;
+  }
+  .pg-progress .pr-hdt {
+    display: contents;
+  }
+  .pg-progress .pr-hc {
+    margin-left: auto;
+    order: 1;
+  }
+  .pg-progress .pr-sub {
+    order: 2;
+    width: 100%;
+    margin-top: 0;
+  }
+  .pg-progress .pr-pvw {
+    display: block;
+    padding: 8px 0 2px;
+  }
+  .pg-progress .pr-pvw .pr-seg {
+    display: flex;
+  }
+  .pg-progress .pr-pvw .pr-segb {
+    flex: 1;
+    text-align: center;
+  }
+  .pg-progress .pr-body {
+    display: block;
+  }
+  .pg-progress .pr-lc,
+  .pg-progress .pr-rc {
+    overflow: visible;
+    padding: 8px 0 0;
+  }
+  .pg-progress .pr-sec + .pr-sec {
+    border-top: 0;
+    padding-top: 0;
+  }
+  .pg-progress:not(.pr-pv-sk) .pr-v-sk,
+  .pg-progress:not(.pr-pv-nu) .pr-v-nu {
+    display: none;
+  }
+  .pg-progress .pr-grid,
+  .pg-progress .pr-mons {
+    grid-template-columns: repeat(53, 5px);
+    column-gap: 1px;
+  }
+  .pg-progress .pr-wk {
+    grid-template-rows: repeat(7, 5px);
+    row-gap: 1px;
+  }
+  .pg-progress .pr-cell {
+    width: 5px;
+    height: 5px;
+    border-radius: 1px;
+  }
+  .pg-progress .pr-mon {
+    font-size: 9.5px;
+  }
+  .pg-progress .pr-lg {
+    width: 318px;
+  }
+  .pg-progress .pr-srows {
+    grid-template-columns: 24px repeat(var(--pr-n, 53), 4px) 36px;
+    column-gap: 1px;
+  }
+  .pg-progress .pr-srn {
+    display: none;
+  }
+  .pg-progress .pr-srm {
+    width: 4px;
+    font-size: 9.5px;
+  }
+  .pg-progress .pr-src {
+    width: 4px;
+    border-radius: 1px;
+  }
+  .pg-progress .pr-drw {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    padding: 12px 14px;
+    border-left: 0;
+    box-shadow: none;
+  }
+  .pg-progress .pr-ov {
+    padding-top: 40px;
+  }
+}
+@media (max-width: 640px) {
+  .pg-progress {
+    height: auto;
+    max-height: none;
+    min-height: 640px;
+    overflow: visible;
+    padding: 10px 14px 0;
+  }
+  .pg-progress .pr-hd {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    padding-bottom: 8px;
+  }
+  .pg-progress .pr-hdt {
+    display: contents;
+  }
+  .pg-progress .pr-hc {
+    margin-left: auto;
+    order: 1;
+  }
+  .pg-progress .pr-sub {
+    order: 2;
+    width: 100%;
+    margin-top: 0;
+  }
+  .pg-progress .pr-pvw {
+    display: block;
+    padding: 8px 0 2px;
+  }
+  .pg-progress .pr-pvw .pr-seg {
+    display: flex;
+  }
+  .pg-progress .pr-pvw .pr-segb {
+    flex: 1;
+    text-align: center;
+  }
+  .pg-progress .pr-body {
+    display: block;
+  }
+  .pg-progress .pr-lc,
+  .pg-progress .pr-rc {
+    overflow: visible;
+    padding: 8px 0 0;
+  }
+  .pg-progress .pr-sec + .pr-sec {
+    border-top: 0;
+    padding-top: 0;
+  }
+  .pg-progress:not(.pr-pv-sk) .pr-v-sk,
+  .pg-progress:not(.pr-pv-nu) .pr-v-nu {
+    display: none;
+  }
+  .pg-progress .pr-grid,
+  .pg-progress .pr-mons {
+    grid-template-columns: repeat(53, 5px);
+    column-gap: 1px;
+  }
+  .pg-progress .pr-wk {
+    grid-template-rows: repeat(7, 5px);
+    row-gap: 1px;
+  }
+  .pg-progress .pr-cell {
+    width: 5px;
+    height: 5px;
+    border-radius: 1px;
+  }
+  .pg-progress .pr-mon {
+    font-size: 9.5px;
+  }
+  .pg-progress .pr-lg {
+    width: 318px;
+  }
+  .pg-progress .pr-srows {
+    grid-template-columns: 24px repeat(var(--pr-n, 53), 4px) 36px;
+    column-gap: 1px;
+  }
+  .pg-progress .pr-srn {
+    display: none;
+  }
+  .pg-progress .pr-srm {
+    width: 4px;
+    font-size: 9.5px;
+  }
+  .pg-progress .pr-src {
+    width: 4px;
+    border-radius: 1px;
+  }
+  .pg-progress .pr-drw {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    padding: 12px 14px;
+    border-left: 0;
+    box-shadow: none;
+  }
+  .pg-progress .pr-ov {
+    padding-top: 40px;
+  }
+}
+/*/PHONE-GEN*/
+
+/* ===== phone Calm (ph A): one hero per view, bottom icon tab bar (same language as Styler C) =====
+   Gated by the JS class .pr-calm (set whenever the root is ≤640px; ph picks the home layout A/B/C), so it beats the dense phone rules above. */
+.pg-progress.pr-calm {
+  height: 100%;
+  min-height: 600px;
+  max-height: none;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 16px 10px;
+  font-size: 15px;
+  line-height: 1.35;
+}
+.pg-progress.pr-calm .pr-cview {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.pg-progress.pr-calm .pr-cv-today,
+.pg-progress.pr-calm .pr-cv-sk,
+.pg-progress.pr-calm .pr-cv-nu {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding-top: 8px;
+}
+.pg-progress.pr-calm .pr-cv-today {
+  gap: 24px;
+}
+/* hero */
+.pg-progress.pr-calm .pr-hero {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 44px;
+}
+.pg-progress.pr-calm .pr-hn {
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+.pg-progress.pr-calm .pr-hl {
+  font-size: 15px;
+  color: var(--mut);
+}
+.pg-progress.pr-calm .pr-hero .pr-ctl {
+  margin-left: auto;
+  align-self: center;
+}
+.pg-progress.pr-calm .pr-hcard {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 0;
+  border-radius: 10px;
+  background: transparent;
+  text-align: left;
+}
+.pg-progress.pr-calm .pr-hcard .pr-hn {
+  text-align: left;
+}
+.pg-progress.pr-calm .pr-hct {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.pg-progress.pr-calm .pr-hci {
+  font-size: 18px;
+  line-height: 1;
+  flex: none;
+}
+.pg-progress.pr-calm .pr-hcname {
+  font-size: 15px;
+  font-weight: 500;
+  flex: none;
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pg-progress.pr-calm .pr-hcs {
+  font-size: 15px;
+  color: var(--mut);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pg-progress.pr-calm .pr-hcard .pr-bar {
+  margin: 0;
+  height: 5px;
+  background: #ebebef;
+}
+.pg-progress.pr-calm .pr-htd {
+  font-size: 12.5px;
+  color: var(--mut);
+  margin-top: -12px;
+}
+.pg-progress.pr-calm .pr-cbtn {
+  margin-top: auto;
+  width: 100%;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--pri);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: center;
+}
+.pg-progress.pr-calm .pr-cbtn:hover {
+  background: var(--pri2);
+}
+/* one-line lists (Skills, Next) */
+.pg-progress.pr-calm .pr-clist {
+  display: flex;
+  flex-direction: column;
+}
+.pg-progress.pr-calm .pr-clist.pr-cq {
+  margin-top: 20px;
+}
+.pg-progress.pr-calm .pr-crow {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  border-radius: 10px;
+}
+.pg-progress.pr-calm .pr-crow.pr-sel {
+  background: var(--acc);
+}
+.pg-progress.pr-calm .pr-crb {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 0 6px;
+}
+.pg-progress.pr-calm .pr-cic {
+  font-size: 20px;
+  line-height: 1;
+  width: 28px;
+  flex: none;
+  text-align: center;
+}
+.pg-progress.pr-calm .pr-cnm {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pg-progress.pr-calm .pr-cq .pr-cnm {
+  color: #52525b;
+}
+.pg-progress.pr-calm .pr-cvl {
+  font-size: 15px;
+  color: var(--mut);
+  white-space: nowrap;
+}
+.pg-progress.pr-calm .pr-cst {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  font-size: 18px;
+  line-height: 44px;
+}
+.pg-progress.pr-calm .pr-dd {
+  font-size: 15px;
+  padding: 8px 12px;
+  border-radius: 9px;
+}
+.pg-progress.pr-calm .pr-pi {
+  font-size: 15px;
+  padding: 10px 12px;
+}
+/* bottom icon tab bar */
+.pg-progress.pr-calm .pr-tabs {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  padding-top: 10px;
+}
+.pg-progress.pr-calm .pr-tab {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 48px;
+  border-radius: 10px;
+  background: var(--chip);
+  color: var(--mut);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  text-align: center;
+}
+.pg-progress.pr-calm .pr-tab.pr-on {
+  background: var(--pri);
+  color: #fff;
+  font-weight: 500;
+}
+.pg-progress.pr-calm .pr-tbi {
+  font-size: 18px;
+  line-height: 1;
+}
+.pg-progress.pr-calm .pr-tbl {
+  font-size: 12.5px;
+  line-height: 1.2;
+}
+/* detail sheet + log dialog: same 3 sizes, 44px targets */
+.pg-progress.pr-calm .pr-det {
+  font-size: 15px;
+}
+.pg-progress.pr-calm .pr-h3 {
+  font-size: 15px;
+}
+.pg-progress.pr-calm .pr-ib {
+  width: 28px;
+  height: 28px;
+  line-height: 28px;
+  flex-basis: 28px;
+  font-size: 18px;
+}
+.pg-progress.pr-calm .pr-btn {
+  font-size: 15px;
+  padding: 11px 16px;
+  border-radius: 10px;
+}
+.pg-progress.pr-calm .pr-btn2 {
+  font-size: 15px;
+  padding: 10px 15px;
+  border-radius: 10px;
+}
+.pg-progress.pr-calm .pr-segb {
+  font-size: 15px;
+  padding: 8px 14px;
+}
+.pg-progress.pr-calm .pr-td {
+  font-size: 15px;
+  border: 0;
+  padding: 12px;
+  border-radius: 10px;
+}
+.pg-progress.pr-calm .pr-ql {
+  font-size: 15px;
+}
+.pg-progress.pr-calm .pr-lab,
+.pg-progress.pr-calm .pr-plw,
+.pg-progress.pr-calm .pr-labm {
+  display: none;
+}
+.pg-progress.pr-calm .pr-kv {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pg-progress.pr-calm .pr-kvk {
+  font-weight: 500;
+  color: var(--tx);
+}
+.pg-progress.pr-calm .pr-path {
+  margin: 0;
+}
+.pg-progress.pr-calm .pr-lst,
+.pg-progress.pr-calm .pr-kv,
+.pg-progress.pr-calm .pr-path,
+.pg-progress.pr-calm .pr-sg,
+.pg-progress.pr-calm .pr-ssh,
+.pg-progress.pr-calm .pr-nwb {
+  font-size: 15px;
+}
+.pg-progress.pr-calm .pr-lst,
+.pg-progress.pr-calm .pr-sg {
+  min-height: 40px;
+}
+.pg-progress.pr-calm .pr-lstm,
+.pg-progress.pr-calm .pr-plw,
+.pg-progress.pr-calm .pr-sgm,
+.pg-progress.pr-calm .pr-ssm,
+.pg-progress.pr-calm .pr-ssn,
+.pg-progress.pr-calm .pr-em,
+.pg-progress.pr-calm .pr-dot {
+  font-size: 12.5px;
+}
+.pg-progress.pr-calm .pr-songs {
+  grid-template-columns: 1fr;
+}
+.pg-progress.pr-calm .pr-ss {
+  border-bottom: 0;
+}
+.pg-progress.pr-calm .pr-notion {
+  font-size: 15px;
+}
+.pg-progress.pr-calm .pr-ov {
+  padding-top: 24px;
+}
+.pg-progress.pr-calm .pr-dlg {
+  padding: 18px;
+}
+.pg-progress.pr-calm .pr-fll {
+  font-size: 12.5px;
+}
+.pg-progress.pr-calm .pr-cp {
+  font-size: 15px;
+  padding: 8px 12px;
+  border-radius: 18px;
+}
+.pg-progress.pr-calm .pr-in {
+  height: 44px;
+  font-size: 15px;
+}
+.pg-progress.pr-calm .pr-u {
+  font-size: 12.5px;
+}
+.pg-progress.pr-calm .pr-toast {
+  font-size: 15px;
+  bottom: 76px;
+}
+/* ---------- phone home layouts A/B/C (calm, but every must-see item on the first screen) ---------- */
+.pg-progress.pr-calm .pr-lay {
+  gap: 16px;
+  padding-top: 4px;
+}
+.pg-progress.pr-calm .pr-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.pg-progress.pr-calm .pr-kl {
+  font-size: 12.5px;
+  line-height: 1.3;
+  color: var(--mut);
+  font-weight: 400;
+  white-space: nowrap;
+}
+.pg-progress.pr-calm .pr-kn {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.pg-progress.pr-calm .pr-lay .pr-hn {
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.pg-progress.pr-calm .pr-lay .pr-bar {
+  margin: 0;
+  height: 5px;
+  border-radius: 3px;
+  background: #ebebef;
+}
+.pg-progress.pr-calm .pr-lay .pr-cic {
+  font-size: 18px;
+  width: 24px;
+}
+.pg-progress.pr-calm .pr-gcn {
+  font-size: 15px;
+  font-weight: 500;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 0 1 auto;
+}
+.pg-progress.pr-calm .pr-gcs {
+  font-size: 12.5px;
+  color: var(--mut);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.pg-progress.pr-calm .pr-sel {
+  background: var(--acc);
+}
+/* 7-day bars (shared) */
+.pg-progress.pr-calm .pr-w7 {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+}
+.pg-progress.pr-calm .pr-w7c {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.pg-progress.pr-calm .pr-w7a {
+  flex: 1 1 auto;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-height: 0;
+}
+.pg-progress.pr-calm .pr-w7b {
+  display: block;
+  width: 100%;
+  max-width: 28px;
+  border-radius: 4px;
+  background: #c9daf5;
+}
+.pg-progress.pr-calm .pr-w7b.pr-z {
+  height: 3px;
+  background: #ebebef;
+}
+.pg-progress.pr-calm .pr-w7c.pr-t .pr-w7b {
+  background: var(--pri);
+}
+.pg-progress.pr-calm .pr-w7c.pr-t .pr-w7b.pr-z {
+  background: #8fb3f0;
+}
+.pg-progress.pr-calm .pr-w7l {
+  font-size: 12.5px;
+  line-height: 1.2;
+  color: var(--mut);
+  font-weight: 400;
+}
+.pg-progress.pr-calm .pr-w7c.pr-t .pr-w7l {
+  color: var(--pri);
+  font-weight: 600;
+}
+.pg-progress.pr-calm .pr-w7v {
+  font-size: 12.5px;
+  line-height: 1.2;
+  color: var(--tx);
+  font-style: normal;
+  min-height: 15px;
+  white-space: nowrap;
+}
+.pg-progress.pr-calm .pr-w7m {
+  flex: 1 1 auto;
+  height: 52px;
+  gap: 4px;
+  margin-left: 8px;
+}
+.pg-progress.pr-calm .pr-w7m .pr-w7b {
+  max-width: 14px;
+  border-radius: 3px;
+}
+.pg-progress.pr-calm .pr-w7big {
+  height: 120px;
+}
+.pg-progress.pr-calm .pr-w7s {
+  width: 180px;
+  height: 44px;
+  gap: 4px;
+  margin-left: auto;
+}
+.pg-progress.pr-calm .pr-w7s .pr-w7b {
+  max-width: 12px;
+  border-radius: 3px;
+}
+/* latest win (shared) */
+.pg-progress.pr-calm .pr-win {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-height: 24px;
+}
+.pg-progress.pr-calm .pr-wint {
+  font-size: 15px;
+  font-weight: 500;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pg-progress.pr-calm .pr-winy {
+  font-size: 12.5px;
+  color: var(--mut);
+  margin-left: auto;
+}
+/* next-step rows (B, C) */
+.pg-progress.pr-calm .pr-bsec {
+  display: flex;
+  flex-direction: column;
+}
+.pg-progress.pr-calm .pr-bsh {
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: 2px;
+}
+.pg-progress.pr-calm .pr-nxr {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 4px;
+  border-radius: 10px;
+  text-align: left;
+  width: 100%;
+}
+.pg-progress.pr-calm .pr-nxt {
+  font-size: 15px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1 1 auto;
+}
+/* A · Goal cards */
+.pg-progress.pr-calm .pr-astrip {
+  display: flex;
+  align-items: flex-end;
+  gap: 20px;
+}
+.pg-progress.pr-calm .pr-gcards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pg-progress.pr-calm .pr-gc {
+  position: relative;
+  border-radius: 14px;
+  background: #f7f7f9;
+}
+.pg-progress.pr-calm .pr-gc.pr-sel {
+  background: var(--acc);
+}
+.pg-progress.pr-calm .pr-gcb {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  padding: 12px 14px;
+  text-align: left;
+  border-radius: 14px;
+}
+.pg-progress.pr-calm .pr-gch {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  padding-right: 40px;
+}
+.pg-progress.pr-calm .pr-gcm {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.pg-progress.pr-calm .pr-gcv {
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.pg-progress.pr-calm .pr-gcx {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.pg-progress.pr-calm .pr-gcxt {
+  font-size: 15px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pg-progress.pr-calm .pr-gcq {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+  background: #fff;
+  color: var(--pri);
+  font-size: 18px;
+  line-height: 36px;
+  text-align: center;
+}
+.pg-progress.pr-calm .pr-gcq:hover {
+  background: var(--acc);
+}
+/* B · Week first */
+.pg-progress.pr-calm .pr-bhd {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+.pg-progress.pr-calm .pr-kr {
+  align-items: flex-end;
+  text-align: right;
+}
+.pg-progress.pr-calm .pr-gr {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 4px;
+  border-radius: 10px;
+  text-align: left;
+  width: 100%;
+}
+.pg-progress.pr-calm .pr-grh {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.pg-progress.pr-calm .pr-grv {
+  font-size: 15px;
+  margin-left: auto;
+  white-space: nowrap;
+  padding-left: 8px;
+}
+.pg-progress.pr-calm .pr-gr .pr-bar {
+  height: 3px;
+}
+/* C · Rings */
+.pg-progress.pr-calm .pr-ctop {
+  display: flex;
+  justify-content: center;
+  gap: 48px;
+}
+.pg-progress.pr-calm .pr-kc {
+  align-items: center;
+  text-align: center;
+  flex-direction: column-reverse;
+}
+.pg-progress.pr-calm .pr-rings {
+  display: grid;
+  grid-template-columns: repeat(var(--pr-rn, 3), minmax(0, 1fr));
+  gap: 8px;
+}
+.pg-progress.pr-calm .pr-ri {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 2px;
+  border-radius: 12px;
+  min-width: 0;
+  text-align: center;
+}
+.pg-progress.pr-calm .pr-rgw {
+  position: relative;
+  width: 80px;
+  height: 80px;
+  display: block;
+}
+.pg-progress.pr-calm .pr-rg {
+  display: block;
+  width: 80px;
+  height: 80px;
+}
+.pg-progress.pr-calm .pr-rgt {
+  fill: none;
+  stroke: #ebebef;
+  stroke-width: 7;
+}
+.pg-progress.pr-calm .pr-rgf {
+  fill: none;
+  stroke: var(--pri);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+.pg-progress.pr-calm .pr-rgc {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 600;
+}
+.pg-progress.pr-calm .pr-rin {
+  font-size: 15px;
+  font-weight: 500;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pg-progress.pr-calm .pr-ris {
+  font-size: 12.5px;
+  color: var(--mut);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pg-progress.pr-calm .pr-spk {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+@media (max-width: 640px) {
+  .pg-progress.pr-calm {
+    height: calc(100dvh - 116px);
+    min-height: 480px;
+  }
+}
+/* ---------- phone year strip on top of every view + bottom-sheet goal detail ---------- */
+.pg-progress.pr-calm .pr-ys {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: none;
+}
+.pg-progress.pr-calm .pr-ysh {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.pg-progress.pr-calm .pr-ysv {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.pg-progress.pr-calm .pr-ysbs {
+  display: flex;
+  gap: 4px;
+  align-items: flex-start;
+}
+.pg-progress.pr-calm .pr-ysb {
+  flex: var(--pr-w) 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pg-progress.pr-calm .pr-ysm {
+  font-size: 12.5px;
+  line-height: 15px;
+  color: var(--mut);
+  text-align: center;
+  white-space: nowrap;
+}
+.pg-progress.pr-calm .pr-ysg {
+  display: grid;
+  grid-template-columns: repeat(var(--pr-w), minmax(0, 1fr));
+  grid-template-rows: repeat(7, auto);
+  grid-auto-flow: column;
+  gap: 1px;
+}
+.pg-progress.pr-calm .pr-ysc {
+  display: block;
+  aspect-ratio: 1/1;
+  border-radius: 1.5px;
+  background: var(--chip);
+}
+.pg-progress.pr-calm .pr-ysc.pr-x {
+  background: transparent;
+}
+.pg-progress.pr-calm .pr-ysc.pr-f {
+  background: #f7f7f9;
+}
+.pg-progress.pr-calm .pr-ysc.pr-t {
+  outline: 1.5px solid var(--tx);
+}
+.pg-progress.pr-calm .pr-cv-sk {
+  gap: 16px;
+}
+.pg-progress.pr-calm .pr-layA {
+  gap: 14px;
+}
+.pg-progress.pr-calm .pr-layB {
+  gap: 12px;
+}
+.pg-progress.pr-calm .pr-layB .pr-w7big {
+  height: 76px;
+}
+.pg-progress.pr-calm .pr-layB .pr-gr {
+  min-height: 44px;
+}
+.pg-progress.pr-calm .pr-layC {
+  gap: 14px;
+}
+/* sheet: grab bar, backdrop tap / Escape / drag down close it */
+.pg-progress.pr-calm .pr-dbg {
+  background: rgba(24, 24, 27, 0.28);
+  z-index: 19;
+}
+.pg-progress.pr-calm .pr-drw {
+  position: absolute;
+  top: 36px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: auto;
+  padding: 0 16px 16px;
+  border-left: 0;
+  border-radius: 18px 18px 0 0;
+  box-shadow: 0 -6px 24px rgba(24, 24, 27, 0.12);
+  overflow: hidden;
+  z-index: 20;
+  background: #fff;
+}
+.pg-progress.pr-calm .pr-det {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.pg-progress.pr-calm .pr-grab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  flex: none;
+  touch-action: none;
+  cursor: grab;
+}
+.pg-progress.pr-calm .pr-grabi {
+  display: block;
+  width: 40px;
+  height: 5px;
+  border-radius: 3px;
+  background: #d4d4d8;
+}
+.pg-progress.pr-calm .pr-dhd {
+  flex: none;
+  touch-action: none;
+}
+.pg-progress.pr-calm .pr-back {
+  font-size: 15px;
+}
+.pg-progress.pr-calm .pr-dstage {
+  font-size: 15px;
+}
+.pg-progress.pr-calm .pr-dhero {
+  margin: 18px 0 8px;
+}
+.pg-progress.pr-calm .pr-dhn {
+  font-size: 32px;
+}
+.pg-progress.pr-calm .pr-kl {
+  font-size: 12.5px;
+}
+.pg-progress.pr-calm .pr-det .pr-bar {
+  margin: 2px 0 4px;
+  height: 5px;
+  background: #ebebef;
+}
+.pg-progress.pr-calm .pr-stp {
+  margin-top: 20px;
+}
+.pg-progress.pr-calm .pr-stpd,
+.pg-progress.pr-calm .pr-stpl {
+  font-size: 12.5px;
+}
+.pg-progress.pr-calm .pr-c12 {
+  margin-top: 20px;
+}
+.pg-progress.pr-calm .pr-c12t {
+  font-size: 15px;
+}
+.pg-progress.pr-calm .pr-c12b {
+  height: 72px;
+  gap: 5px;
+}
+.pg-progress.pr-calm .pr-drows {
+  border-top: 0;
+  gap: 8px;
+  margin-top: 20px;
+}
+.pg-progress.pr-calm .pr-drow {
+  min-height: 52px;
+  border-bottom: 0;
+  border-radius: 12px;
+  background: #f7f7f9;
+  padding: 0 14px;
+  font-size: 15px;
+}
+.pg-progress.pr-calm .pr-drow:hover {
+  background: var(--acc);
+}
+.pg-progress.pr-calm .pr-drm {
+  font-size: 12.5px;
+}
+.pg-progress.pr-calm .pr-dsubt {
+  margin: 8px 0 4px;
+}
+.pg-progress.pr-calm .pr-dsub {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  gap: 10px;
+  padding-top: 8px;
+}
+/* ---------- stat tiles, 7-day chart (B), Areas visualization (phone + desktop) ---------- */
+.pg-progress.pr-calm .pr-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  flex: none;
+}
+.pg-progress.pr-calm .pr-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f7f7f9;
+  min-width: 0;
+}
+.pg-progress.pr-calm .pr-tv {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  letter-spacing: -0.01em;
+}
+.pg-progress.pr-calm .pr-wkc {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: none;
+}
+.pg-progress.pr-calm .pr-layB .pr-w7big {
+  height: 78px;
+}
+.pg-progress.pr-calm .pr-layB .pr-w7b {
+  max-width: 30px;
+}
+.pg-progress.pr-calm .pr-layA .pr-gcb {
+  gap: 8px;
+  padding: 12px 14px;
+}
+.pg-progress.pr-calm .pr-ys {
+  flex: none;
+}
+.pg-progress.pr-calm .pr-ar {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pg-progress.pr-calm .pr-arhd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+}
+.pg-progress.pr-calm .pr-arh {
+  font-size: 15px;
+  font-weight: 500;
+}
+.pg-progress.pr-calm .pr-arseg {
+  margin-left: auto;
+  display: inline-flex;
+  background: var(--chip);
+  border-radius: 7px;
+  padding: 2px;
+}
+.pg-progress.pr-calm .pr-arsb {
+  font-size: 12.5px;
+  padding: 4px 10px;
+  border-radius: 5px;
+  color: var(--mut);
+  line-height: 1.35;
+}
+.pg-progress.pr-calm .pr-arsb.pr-on {
+  background: #fff;
+  color: var(--pri);
+  font-weight: 500;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+.pg-progress.pr-calm .pr-arc {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+/* charts (shared phone + desktop) */
+.pg-progress .pr-arA {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pg-progress .pr-arsvg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 244px;
+  overflow: visible;
+}
+.pg-progress .pr-rdg {
+  fill: none;
+  stroke: #ececf0;
+  stroke-width: 1;
+}
+.pg-progress .pr-rdx {
+  stroke: #ececf0;
+  stroke-width: 1;
+}
+.pg-progress .pr-rdf {
+  fill: rgba(29, 95, 214, 0.16);
+  stroke: #1d5fd6;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.pg-progress .pr-rdd {
+  fill: #1d5fd6;
+}
+.pg-progress .pr-rdl {
+  font-size: 12.5px;
+  fill: var(--tx);
+}
+.pg-progress .pr-rdl.pr-z {
+  fill: var(--mut);
+}
+.pg-progress .pr-rdv {
+  fill: var(--mut);
+  font-weight: 500;
+}
+.pg-progress .pr-rdl:not(.pr-z) .pr-rdv {
+  fill: #1d5fd6;
+}
+.pg-progress .pr-arB {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 2px;
+}
+.pg-progress .pr-abr,
+.pg-progress .pr-avr {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: 8px;
+  min-height: 22px;
+  flex: 1 1 0;
+  max-height: 32px;
+}
+.pg-progress .pr-abn {
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pg-progress .pr-abi {
+  width: 18px;
+  text-align: center;
+  flex: none;
+}
+.pg-progress .pr-abt {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: #f1f1f4;
+  overflow: hidden;
+}
+.pg-progress .pr-abf {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: #1d5fd6;
+}
+.pg-progress .pr-abv {
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: right;
+  white-space: nowrap;
+}
+.pg-progress .pr-z .pr-abn,
+.pg-progress .pr-z .pr-abv,
+.pg-progress .pr-z.pr-abv {
+  color: var(--mut);
+  font-weight: 400;
+}
+.pg-progress .pr-arC {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.pg-progress .pr-dnw {
+  position: relative;
+  flex: none;
+  width: 132px;
+  height: 132px;
+}
+.pg-progress .pr-dn {
+  display: block;
+  width: 132px;
+  height: 132px;
+}
+.pg-progress .pr-dnt {
+  fill: none;
+  stroke: #f1f1f4;
+  stroke-width: 15;
+}
+.pg-progress .pr-dns {
+  fill: none;
+  stroke-width: 15;
+}
+.pg-progress .pr-dnc {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+}
+.pg-progress .pr-dnv {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.pg-progress .pr-dlg2 {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px 12px;
+}
+.pg-progress .pr-dli {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  min-width: 0;
+  min-height: 18px;
+}
+.pg-progress .pr-dld {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: #e4e4e9;
+  flex: none;
+}
+.pg-progress .pr-dln {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pg-progress .pr-dlv {
+  margin-left: auto;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.pg-progress .pr-dli.pr-z {
+  color: var(--mut);
+}
+.pg-progress .pr-dli.pr-z .pr-dlv {
+  font-weight: 400;
+}
+.pg-progress .pr-arD {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 2px;
+}
+.pg-progress .pr-avr {
+  grid-template-columns: 96px minmax(0, 1fr) minmax(0, 1fr);
+}
+.pg-progress .pr-avh {
+  min-height: 18px;
+  flex: 0 0 auto;
+}
+.pg-progress .pr-avc {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 34px;
+  align-items: center;
+  gap: 6px;
+}
+.pg-progress .pr-av-wins .pr-abf {
+  background: #8fb3f0;
+}
+/* desktop section (left column, under Skills) */
+.pg-progress .pr-lrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 316px;
+  gap: 28px;
+  align-items: start;
+}
+.pg-progress .pr-ars .pr-sh {
+  flex-wrap: nowrap;
+}
+.pg-progress .pr-ars .pr-meta {
+  white-space: nowrap;
+}
+.pg-progress .pr-ars.pr-arvA .pr-arc {
+  height: 220px;
+}
+.pg-progress .pr-ars.pr-arvB .pr-arc,
+.pg-progress .pr-ars.pr-arvD .pr-arc {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pg-progress .pr-ars .pr-abr,
+.pg-progress .pr-ars .pr-avr {
+  flex: none;
+  min-height: 26px;
+  grid-template-columns: 92px minmax(0, 1fr) 38px;
+}
+.pg-progress .pr-ars .pr-avr {
+  grid-template-columns: 86px minmax(0, 1fr) minmax(0, 1fr);
+}
+.pg-progress .pr-ars .pr-avh {
+  min-height: 18px;
+}
+.pg-progress .pr-ars .pr-dnw,
+.pg-progress .pr-ars .pr-dn {
+  width: 116px;
+  height: 116px;
+}
+.pg-progress .pr-ars .pr-arC {
+  gap: 14px;
+  padding-top: 6px;
+}
+.pg-progress.pr-narrow .pr-lrow {
+  display: block;
+}
+.pg-progress.pr-calm .pr-ars {
+  display: none;
+}
+.pg-progress.pr-calm .pr-layC {
+  gap: 20px;
+}
+.pg-progress.pr-calm .pr-layC .pr-rgw,
+.pg-progress.pr-calm .pr-layC .pr-rg {
+  width: 100px;
+  height: 100px;
+}
+.pg-progress .pr-lrow {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.pg-progress .pr-lrow > .pr-sec {
+  border-top: 0;
+  padding-top: 0;
+}
+.pg-progress.pr-narrow .pr-lrow {
+  border-top: 0;
+  padding-top: 0;
+}
+/* ---------- summary row options (sm A tiles · B one big number · C week bars · D rings) ---------- */
+.pg-progress.pr-calm .pr-sm {
+  flex: none;
+  display: flex;
+  min-width: 0;
+}
+.pg-progress.pr-calm .pr-smh {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.pg-progress.pr-calm .pr-sm .pr-hn {
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.pg-progress.pr-calm .pr-smv {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+/* B · one big number + two stacked lines on the right, sharing the hero's bottom line */
+.pg-progress.pr-calm .pr-smB {
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 2px 0 4px;
+}
+.pg-progress.pr-calm .pr-sms {
+  display: grid;
+  grid-template-columns: auto auto;
+  column-gap: 16px;
+  row-gap: 4px;
+  align-items: baseline;
+  padding-bottom: 3px;
+}
+.pg-progress.pr-calm .pr-sms .pr-smv {
+  text-align: right;
+}
+/* C · 7 days hero + week bars beside it */
+.pg-progress.pr-calm .pr-smC {
+  align-items: stretch;
+  gap: 20px;
+}
+.pg-progress.pr-calm .pr-smC .pr-smh {
+  flex: none;
+  justify-content: flex-end;
+}
+.pg-progress.pr-calm .pr-sml {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  white-space: nowrap;
+  margin-top: 4px;
+}
+.pg-progress.pr-calm .pr-smv2 {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--tx);
+}
+.pg-progress.pr-calm .pr-smd {
+  font-size: 12.5px;
+  color: #d4d4d8;
+  margin: 0 4px;
+}
+.pg-progress.pr-calm .pr-w7sm {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 84px;
+  gap: 5px;
+}
+.pg-progress.pr-calm .pr-w7sm .pr-w7b {
+  max-width: 20px;
+  border-radius: 4px;
+}
+.pg-progress.pr-calm .pr-w7sm .pr-w7b.pr-z {
+  height: 4px;
+  border-radius: 2px;
+  background: #ececf0;
+}
+.pg-progress.pr-calm .pr-w7sm .pr-w7c.pr-t .pr-w7b.pr-z {
+  background: #8fb3f0;
+}
+.pg-progress.pr-calm .pr-w7sm .pr-w7c.pr-mx .pr-w7b {
+  background: #8fb3f0;
+}
+.pg-progress.pr-calm .pr-w7sm .pr-w7c.pr-t.pr-mx .pr-w7b {
+  background: var(--pri);
+}
+.pg-progress.pr-calm .pr-w7sm .pr-w7v {
+  font-weight: 600;
+}
+/* D · rings vs target, label + value under each */
+.pg-progress.pr-calm .pr-smD {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.pg-progress.pr-calm .pr-smi {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  text-align: center;
+}
+.pg-progress.pr-calm .pr-smrw {
+  position: relative;
+  display: block;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 4px;
+}
+.pg-progress.pr-calm .pr-smrg {
+  display: block;
+  width: 56px;
+  height: 56px;
+}
+.pg-progress.pr-calm .pr-smrg .pr-rgt,
+.pg-progress.pr-calm .pr-smrg .pr-rgf {
+  stroke-width: 6;
+}
+.pg-progress.pr-calm .pr-smrc {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--tx);
+}
+.pg-progress.pr-calm .pr-smvl {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.pg-progress.pr-calm .pr-smn {
+  justify-content: flex-end;
+}
+.pg-progress.pr-calm .pr-smbig {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.pg-progress.pr-calm .pr-smvl .pr-kl {
+  margin-left: 4px;
+}
+
+.pg-progress .pr-arE {
+  flex-direction: column;
+  gap: 2px;
+}
+.pg-progress .pr-rdw {
+  fill: rgba(29, 95, 214, 0.12);
+  stroke: #8fb3f0;
+  stroke-width: 1.5;
+}
+.pg-progress .pr-rdt {
+  fill: rgba(232, 120, 10, 0.18);
+  stroke: #e8780a;
+  stroke-width: 2;
+}
+.pg-progress .pr-rdtd {
+  fill: #e8780a;
+}
+.pg-progress .pr-rdl:not(.pr-z) .pr-rdv.pr-rdvw {
+  fill: #5b8fe9;
+}
+.pg-progress .pr-rdl:not(.pr-z) .pr-rdv.pr-rdvt {
+  fill: #e8780a;
+}
+.pg-progress .pr-r2lg {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  font-size: 12px;
+  color: var(--mut);
+}
+.pg-progress .pr-r2i {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.pg-progress .pr-r2d {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+}
+.pg-progress .pr-r2w {
+  background: #b3cbf4;
+  border: 1.5px solid #8fb3f0;
+}
+.pg-progress .pr-r2t {
+  background: rgba(232, 120, 10, 0.3);
+  border: 1.5px solid #e8780a;
+}
+.pg-progress .pr-ars.pr-arvE .pr-arc {
+  height: 240px;
+}
+.pg-progress .pr-rdgo {
+  stroke: #e8780a;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+.pg-progress .pr-rdg2 {
+  stroke: #d4d4dc;
+  stroke-dasharray: 3 3;
+}
+.pg-progress .pr-arE .pr-rdt {
+  fill: rgba(232, 120, 10, 0.1);
+  stroke: #e8780a;
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+.pg-progress .pr-arE .pr-rdw {
+  fill: rgba(29, 95, 214, 0.22);
+  stroke: #1d5fd6;
+  stroke-width: 2;
+}
+.pg-progress .pr-rdgh {
+  fill: rgba(232, 120, 10, 0.16);
+  stroke: #e8780a;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.pg-progress .pr-aeA .pr-rdgo {
+  stroke-width: 3;
+}
+.pg-progress .pr-rsw {
+  fill: rgba(29, 95, 214, 0.55);
+}
+.pg-progress .pr-rsw.pr-z {
+  fill: #ececf0;
+}
+.pg-progress .pr-rst {
+  fill: #f4a259;
+}
+.pg-progress .pr-aeC {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 2px 0;
+}
+.pg-progress .pr-ahr {
+  display: grid;
+  grid-template-columns: 96px 1fr 70px;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  min-height: 22px;
+}
+.pg-progress .pr-ahr.pr-z {
+  color: var(--mut);
+}
+.pg-progress .pr-aht {
+  display: flex;
+  height: 10px;
+  background: var(--chip);
+  border-radius: 5px;
+  overflow: hidden;
+}
+.pg-progress .pr-ahw {
+  display: block;
+  height: 100%;
+  background: #1d5fd6;
+}
+.pg-progress .pr-aht2 {
+  display: block;
+  height: 100%;
+  background: #f4a259;
+}
+.pg-progress .pr-ahv {
+  text-align: right;
+  white-space: nowrap;
+}
+.pg-progress .pr-rdvw2 {
+  color: #1d5fd6;
+  font-weight: 500;
+}
+.pg-progress .pr-rdvt2 {
+  color: #e8780a;
+  font-weight: 500;
+}
+.pg-progress .pr-aeC .pr-r2lg {
+  margin-top: 4px;
+}
+.pg-progress .pr-rdl .pr-rdv.pr-rdsep {
+  fill: none;
+}

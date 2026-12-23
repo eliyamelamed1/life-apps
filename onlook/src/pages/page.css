@@ -1,0 +1,32 @@
+/* The frame around Progress, Finance, Travel and Styler */
+.app.app-page {
+  grid-template-columns: var(--sw, 179px) 1fr;
+}
+.pgw {
+  position: relative;
+  min-width: 0;
+  height: 100vh;
+  overflow: hidden;
+  container-type: inline-size;
+}
+.pgw .pg {
+  height: 100%;
+  max-height: none;
+}
+
+/* Phone: the page fills the screen, with no sidebar */
+@media (max-width: 900px) {
+  .app.app-page {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 640px) {
+  .pgw {
+    height: 100dvh;
+    overflow: auto;
+  }
+  .pgw .pg {
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+  }
+}
