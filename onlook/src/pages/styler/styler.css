@@ -1682,3 +1682,84 @@
   background: var(--pri);
   border-color: var(--pri);
 }
+
+/* s5 B: look groups on the computer, above the looks grid */
+.pg-styler .sty-low .sty-lcbar {
+  margin-bottom: 10px;
+}
+.pg-styler .sty-look.sty-lpk .sty-th {
+  box-shadow: 0 0 0 1px var(--line);
+}
+.pg-styler .sty-look.sty-lpk.sty-on .sty-th {
+  box-shadow: 0 0 0 2px var(--pri);
+}
+
+/* main computer layout: My looks takes the whole bottom row */
+.pg-styler .sty-low.sty-low-a.sty-low-one {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* Save look → pick a category */
+.pg-styler .sty-acts {
+  position: relative;
+}
+.pg-styler .sty-savepop {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  width: 300px;
+  padding: 12px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  text-align: left;
+}
+.pg-styler .sty-sph {
+  font-size: 12px;
+  color: var(--mut);
+  margin-bottom: 8px;
+}
+.pg-styler .sty-spc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pg-styler .sty-spc .sty-lc:hover {
+  background: var(--acc);
+  color: var(--pri);
+}
+.pg-styler .sty-savepop .sty-lcin {
+  width: 130px;
+}
+.pg-styler .sty-spn {
+  margin-top: 10px;
+  font-size: 12.5px;
+  color: var(--mut);
+  background: none;
+  padding: 0;
+}
+.pg-styler .sty-spn:hover {
+  color: var(--pri);
+}
+.pg-styler .sty-pop.sty-savepop {
+  top: auto;
+  right: auto;
+  display: block;
+  padding: 12px;
+  min-width: 0;
+}
+.pg-styler .sty-savepop .sty-lc {
+  display: inline-flex;
+  padding: 0 11px;
+  font-size: 12.5px;
+}
+.pg-styler .sty-savepop .sty-spn {
+  display: block;
+  padding: 0;
+  font-size: 12.5px;
+}
+.pg-styler .sty-savepop .sty-spn:hover {
+  background: none;
+}

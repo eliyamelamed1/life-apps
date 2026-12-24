@@ -31,14 +31,14 @@ export const PAGES: Record<PageName, PageInfo> = {
     phone: ['ph', 'sm', 'av', 'ae', 'al'],
     desktop: ['p1', 'p3', 'p4', 'av', 'ae', 'al'],
   },
-  finance: { label: 'Finance', module: finance, data: financeData, phone: ['ph', 'f4'], desktop: ['f1', 'f2', 'f4'] },
+  finance: { label: 'Finance', module: finance, data: financeData, phone: ['ph', 'f4'], desktop: ['f5', 'f1', 'f2', 'f4'] },
   travel: { label: 'Travel', module: travel, data: travelData, phone: ['ph'], desktop: ['t1', 't2', 't3'] },
   styler: {
     label: 'Styler',
     module: styler,
     data: stylerData,
     phone: ['s1', 's2', 's3', 's4'],
-    desktop: ['s1', 's2', 's3', 's4'],
+    desktop: ['s1', 's2', 's3', 's4', 's5'],
   },
 }
 

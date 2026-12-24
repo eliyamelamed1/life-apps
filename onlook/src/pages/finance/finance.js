@@ -2067,6 +2067,10 @@ function sheetHtml(c) {
 
 // ---------- whole page ----------
 function draw(root) {
+  var bw = root.clientWidth || 0
+  if (S.opts.f5 === 'B' && !(bw > 0 && bw <= 640)) return drawBoard(root)
+  root.className = (root.className || '').replace(/\s*fi-board/g, '')
+  if (S.opts.f5 === 'B') S.stop = null
   var opts = S.opts,
     c = compute(),
     R = c.R
@@ -2501,8 +2505,238 @@ function wire(root) {
   }
 }
 
+// ---------- f5 B: plan board (computer) — the live app's Finance: summary strip, plans, yearly stacked bars ----------
+function bdMoney(v) {
+  return S.hide ? '₪•••' : M(v)
+}
+function bdShort(v) {
+  return S.hide ? '•••' : Mshort(v)
+}
+function bdPlan() {
+  if (!S.plans) S.plans = [{ name: 'My Plan', stop: null }]
+  if (S.plan == null || !S.plans[S.plan]) S.plan = 0
+  return S.plans[S.plan]
+}
+function bdCtx() {
+  var p = bdPlan()
+  var base = compute(),
+    fa = base.fa,
+    A0 = base.R.A0
+  var stop = p.stop || (fa ? fa.age : A0 + 15)
+  S.stop = stop
+  var c = compute()
+  var I = c.I,
+    R = c.R,
+    wr = num(I['Withdrawal Rate']) || 0.03,
+    spend = num(I['Monthly Spend in Retirement'])
+  var stopYear = R.Y0 + (stop - R.A0),
+    at = rowAt(R, stopYear),
+    end = Math.max(stopYear + 2, S.until),
+    hist = fx(c).hist,
+    prev = hist.length ? hist[hist.length - 1] : null
+  var a90 = R.S.filter(function (z) {
+    return z.age === 90
+  })[0]
+  var perMo = (at.liqNet * wr) / 12
+  return {
+    c: c,
+    I: I,
+    R: R,
+    fa: fa,
+    stop: stop,
+    stopYear: stopYear,
+    at: at,
+    end: end,
+    hist: hist,
+    wr: wr,
+    spend: spend,
+    need: fx(c).need,
+    now: R.S[0].T,
+    gain: prev ? R.S[0].T - prev.total : 0,
+    gainFrom: prev ? prev.year : R.Y0,
+    perMo: perMo,
+    ranOut: R.ranOut,
+    at90: a90 ? a90.T : null,
+  }
+}
+function bdChart(b, W, HH) {
+  var H = HH || 300,
+    T = 26,
+    B = H - 30,
+    L = 52,
+    RR = W - 4
+  var bars = []
+  b.hist.forEach(function (h) {
+    bars.push({ y: h.year, past: true, v: +h.total })
+  })
+  for (var y = b.R.Y0; y <= b.end; y++) {
+    var r = rowAt(b.R, y)
+    bars.push({ y: y, past: false, v: r.T, tod: r.today, fut: r.fut })
+  }
+  var max = Math.max(b.need * 1.15, Math.max.apply(null, bars.map((z) => z.v))) || 1,
+    step = max > 12e6 ? 5e6 : max > 6e6 ? 2e6 : 1e6,
+    top = Math.ceil(max / step) * step,
+    n = bars.length,
+    cw = (RR - L) / n,
+    bw = Math.max(6, cw * 0.78)
+  var Y = function (v) {
+    return B - (v / top) * (B - T)
+  }
+  var o = '<svg class="bd-svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="Savings by year">'
+  for (var g = 0; g <= top + 1; g += step) {
+    o +=
+      '<line class="bd-grid" x1="' + L + '" x2="' + RR + '" y1="' + Y(g) + '" y2="' + Y(g) + '"/>' +
+      '<text class="bd-ax" x="' + (L - 8) + '" y="' + (Y(g) + 4) + '" text-anchor="end">' + (g ? bdShort(g) : '0') + '</text>'
+  }
+  bars.forEach(function (z, i) {
+    var x = L + i * cw + (cw - bw) / 2,
+      cx = x + bw / 2,
+      sel = z.y === b.stopYear,
+      after = z.y > b.stopYear,
+      cls = sel ? ' bd-sel' : after ? ' bd-after' : ''
+    if (z.past) {
+      o += '<rect class="bd-past" x="' + x + '" y="' + Y(z.v) + '" width="' + bw + '" height="' + (B - Y(z.v)) + '" rx="2"><title>' + z.y + ': ' + bdMoney(z.v) + '</title></rect>'
+    } else {
+      o +=
+        '<g class="bd-bar' + cls + '" data-bd="year" data-v="' + z.y + '"><title>' + z.y + ': ' + bdMoney(z.v) + ' — from today ' + bdMoney(z.tod) + ', from deposits ' + bdMoney(z.fut) + '</title>' +
+        '<rect class="bd-tod" x="' + x + '" y="' + Y(z.tod) + '" width="' + bw + '" height="' + (B - Y(z.tod)) + '"/>' +
+        '<rect class="bd-fut" x="' + x + '" y="' + Y(z.v) + '" width="' + bw + '" height="' + (Y(z.tod) - Y(z.v)) + '" rx="2"/></g>'
+    }
+    if ((n <= 26 || i % 2 === 0 || sel) && z.y !== b.R.Y0)
+      o += '<text class="bd-val' + (sel ? ' bd-on' : '') + '" x="' + cx + '" y="' + (Y(z.v) - 6) + '" text-anchor="middle">' + bdShort(z.v) + '</text>'
+    o += '<text class="bd-yr' + (sel ? ' bd-on' : '') + '" x="' + cx + '" y="' + (B + 18) + '" text-anchor="middle">\'' + String(z.y).slice(2) + '</text>'
+    if (z.y === b.R.Y0) o += '<circle class="bd-now" cx="' + cx + '" cy="' + Y(z.v) + '" r="5"><title>Today</title></circle>'
+  })
+  var gy = Y(b.need)
+  o +=
+    '<line class="bd-goal" x1="' + L + '" x2="' + RR + '" y1="' + gy + '" y2="' + gy + '"/>' +
+    '<text class="bd-goaltx" x="' + (L + 6) + '" y="' + (gy - 6) + '">Goal ' + bdShort(b.need) + '</text>'
+  return o + '</svg>'
+}
+function bdHtml(root) {
+  var b = bdCtx(),
+    p = bdPlan(),
+    rw = root.clientWidth || 1100,
+    W = Math.max(480, rw - 48 - 300),
+    pr = Math.max(0, Math.min(1, b.R.S[0].liqNet / (b.need || 1))),
+    ok = b.perMo >= b.spend,
+    lasts = b.ranOut == null
+  var ul = untilList(b.R)
+  var h =
+    '<div class="bd">' +
+    '<div class="bd-top"><div class="bd-strip">' +
+    '<span class="bd-k">💰 <b>' + bdMoney(b.now) + '</b> <em class="bd-up">+' + bdShort(b.gain) + ' since ' + b.gainFrom + '</em></span><span class="bd-ar">→</span>' +
+    '<span class="bd-k">🎯 <b>' + bdMoney(b.need) + '</b></span><span class="bd-ar">→</span>' +
+    '<span class="bd-k">🏖 <b>' + b.stopYear + '</b> <em>age ' + b.stop + '</em></span>' +
+    '</div><div class="bd-prog" title="' + Math.round(pr * 100) + '% of the goal"><i style="width:' + Math.round(pr * 100) + '%"></i></div></div>' +
+    '<div class="bd-plans">' +
+    S.plans
+      .map(function (q, i) {
+        return '<button type="button" class="bd-plan' + (i === S.plan ? ' bd-on' : '') + '" data-bd="plan" data-v="' + i + '">' + esc(q.name) + '</button>'
+      })
+      .join('') +
+    '<button type="button" class="bd-new" data-bd="newplan">+ New plan</button>' +
+    '<button type="button" class="bd-link" data-bd="assume" aria-expanded="' + !!S.bdA + '">Assumptions</button></div>' +
+    (S.bdA
+      ? '<div class="bd-assume">' +
+        [
+          ['Yearly return', pct(num(b.I['Nominal Return']))],
+          ['Inflation', pct(num(b.I.Inflation))],
+          ['Withdrawal rate', pct(b.wr)],
+          ['Spend in retirement', bdMoney(b.spend) + '/mo'],
+          ['Pension from age', String(num(b.I['Pension Access Age']) || 60)],
+        ]
+          .map(function (a) {
+            return '<span><em>' + a[0] + '</em><b>' + a[1] + '</b></span>'
+          })
+          .join('') +
+        '</div>'
+      : '') +
+    '<div class="bd-ctl">' +
+    '<button type="button" class="bd-btn" data-bd="lock">' + (S.hide ? '🔓 Show' : '🔒 Lock') + '</button>' +
+    '<span class="bd-btn bd-ro">Plan: ' + esc(p.name) + '</span>' +
+    '<span class="bd-sp"></span>' +
+    '<span class="bd-stop"><i></i>Stop at age<button type="button" data-bd="stop-" aria-label="One year earlier">−</button><b>' + b.stop + '</b><button type="button" data-bd="stop+" aria-label="One year later">+</button>' +
+    (b.fa && b.stop === b.fa.age ? '<em>goal</em>' : '<button type="button" class="bd-reset" data-bd="stopgoal">goal</button>') +
+    '</span>' +
+    '<button type="button" class="bd-btn" data-bd="until">Until: ' + b.end + ' ▾</button>' +
+    '<button type="button" class="bd-btn" data-bd="view">View: ' + (S.view === 'total' ? 'Total' : 'Breakdown · Today vs deposits') + ' ▾</button>' +
+    '</div>' +
+    '<div class="bd-main"><div class="bd-chart' + (S.view === 'total' ? ' bd-total' : '') + '">' + bdChart(b, W, Math.max(300, Math.min(520, (root.clientHeight || 900) - 500))) + '</div>' +
+    '<aside class="bd-side"><div class="bd-big">' + bdMoney(b.at.T) + ' <em>in ' + b.stopYear + '</em></div>' +
+    '<div class="bd-leg"><span><i class="bd-ctod"></i>From today</span><b>' + bdMoney(b.at.today) + '</b></div>' +
+    '<div class="bd-leg"><span><i class="bd-cfut"></i>From deposits</span><b>' + bdMoney(b.at.fut) + '</b></div>' +
+    '<div class="bd-mo">' + bdMoney(b.perMo) + '/mo ' + (ok ? '<span class="bd-ok">✓ goal</span>' : '<span class="bd-no">below ' + bdMoney(b.spend) + ' goal</span>') + '</div>' +
+    '<div class="bd-note' + (lasts ? '' : ' bd-bad') + '">If you stop working then: ' +
+    (lasts ? 'lasts for life' + (b.at90 != null ? ' · at 90 ' + bdMoney(b.at90) + " in today's ₪" : '') : 'runs out at age ' + b.ranOut) +
+    '</div></aside></div>' +
+    '<div class="bd-foot"><div><em>If you stop at ' + b.stop + ' (' + b.stopYear + ')</em><b>' + bdMoney(b.perMo) + '/mo <small>for life</small></b></div>' +
+    '<div><em>Savings then</em><b>' + bdMoney(b.at.liqNet) + '</b></div>' +
+    '<p>in today\'s money · withdrawing ' + pct(b.wr) + ' a year</p></div>' +
+    '<div class="bd-foot bd-foot2"><div><em>Take-home / mo</em><b>' + bdMoney(num(b.I['Net Monthly Salary'])) + '</b></div>' +
+    '<div><em>Invested / mo</em><b class="bd-inv">' + bdMoney(monthlyIn(b.I)) + '</b></div>' +
+    '<div><em>Left to live on</em><b class="bd-left">' + bdMoney(Math.max(0, num(b.I['Net Monthly Salary']) - num(b.I['Monthly Investment']))) + '</b></div>' +
+    '</div></div>'
+  void ul
+  return h
+}
+function drawBoard(root) {
+  root.className = 'pg pg-finance fi-board'
+  root.innerHTML = bdHtml(root)
+  S.bdW = root.clientWidth
+  if (root.__bdWired) return
+  root.__bdWired = true
+  root.addEventListener('click', function (e) {
+    var el = e.target.closest && e.target.closest('[data-bd]')
+    if (!el || S.opts.f5 !== 'B') return
+    var a = el.getAttribute('data-bd'),
+      v = el.getAttribute('data-v'),
+      p = bdPlan(),
+      cur = S.stop
+    if (a === 'stop+') p.stop = Math.min(80, cur + 1)
+    else if (a === 'stop-') p.stop = Math.max(num(S.I['Start Age']) || 26, cur - 1)
+    else if (a === 'stopgoal') p.stop = null
+    else if (a === 'year') p.stop = cur + (parseInt(v, 10) - (compute().R.Y0 + (cur - compute().R.A0)))
+    else if (a === 'plan') S.plan = parseInt(v, 10)
+    else if (a === 'newplan') {
+      S.plans.push({ name: 'Plan ' + (S.plans.length + 1), stop: p.stop })
+      S.plan = S.plans.length - 1
+    } else if (a === 'assume') S.bdA = !S.bdA
+    else if (a === 'lock') S.hide = !S.hide
+    else if (a === 'view') S.view = S.view === 'total' ? 'parts' : 'total'
+    else if (a === 'until') {
+      var ul = untilList(compute().R),
+        i = ul.indexOf(S.until)
+      S.until = ul[(i + 1) % ul.length]
+    } else return
+    drawBoard(root)
+  })
+  try {
+    new ResizeObserver(function () {
+      if (S.opts.f5 === 'B' && Math.abs((root.clientWidth || 0) - (S.bdW || 0)) > 8) draw(root)
+    }).observe(root)
+  } catch (err) {
+    /* ignore */
+  }
+}
+
 PAGES.finance = {
   options: [
+    {
+      id: 'f5',
+      title: 'פריסה (מחשב)',
+      why: 'איך נראה דף הכסף במחשב',
+      choices: [
+        { v: 'A', label: 'Classic', desc: 'קלטים למעלה, גרף שטח, תרחישים בצד' },
+        {
+          v: 'B',
+          label: 'Plan board',
+          desc: 'כמו באפליקציה היום: שורת סיכום (היום → יעד → שנה), תוכניות, Stop at age, עמודות לכל שנה (מהיום + מהפקדות), סיכום בצד ומספרים למטה',
+        },
+      ],
+      def: 'A',
+      rec: 'B',
+    },
     {
       id: 'f1',
       title: 'קלטים',
@@ -2588,6 +2822,7 @@ PAGES.finance = {
       f2: opts.f2 || 'A',
       f3: opts.f3 || 'A',
       f4: opts.f4 || 'A',
+      f5: opts.f5 || 'A',
       ph: opts.ph === 'B' || opts.ph === 'C' ? opts.ph : 'A',
     }
     if (S.opts.f4 !== 'B') S.setup = false

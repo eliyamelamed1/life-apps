@@ -1067,9 +1067,11 @@ function tryPanel() {
     (sv ? ' sty-done' : '') +
     '" data-act="save"' +
     (sv ? ' disabled' : '') +
+    (S.own && !sv ? ' aria-haspopup="menu" aria-expanded="' + (S.menu === 'savecat') + '"' : '') +
     '>' +
     (sv ? ic('check') + 'Saved' : 'Save look') +
     '</button>' +
+    (S.menu === 'savecat' ? savePop() : '') +
     '<button type="button" class="sty-ib' +
     (r > 0 ? ' sty-on' : '') +
     '" data-act="like" aria-pressed="' +
@@ -1159,12 +1161,89 @@ function picksCtl() {
     'More</button>'
   )
 }
+/* save the look on the photo straight into a category (groups on) */
+function savePop() {
+  return (
+    '<div class="sty-pop sty-savepop" role="menu" aria-label="Save to category"><div class="sty-sph">Save to</div><div class="sty-spc">' +
+    S.lcats
+      .map(function (c) {
+        return '<button type="button" class="sty-lc" role="menuitem" data-act="savein" data-v="' + esc(c) + '">' + esc(c) + '</button>'
+      })
+      .join('') +
+    '<input class="sty-lcin" type="text" maxlength="18" placeholder="+ New category" aria-label="New category name" data-snew="1">' +
+    '</div><button type="button" class="sty-spn" role="menuitem" data-act="savein" data-v="">Save without category</button></div>'
+  )
+}
+function saveIn(c) {
+  if (savedLook(S.look, S.acc)) return
+  var row = newRow(S.look, S.acc),
+    tmp = row.id
+  createRow(row, 'saveLook', rowPayload(row))
+  c = c ? addLcat(c) : null
+  if (!c) return
+  S.lcat[tmp] = [c]
+  lsSet('styler_lcat' + lk(), JSON.stringify(S.lcat))
+  whenSaved(tmp, function (id, failed) {
+    if (failed || id === tmp) return
+    S.lcat[id] = S.lcat[tmp]
+    delete S.lcat[tmp]
+    lsSet('styler_lcat' + lk(), JSON.stringify(S.lcat))
+  })
+}
+/* ?step=1..5 opens the groups flow at that step, for the canvas. Nothing is saved */
+function stepState(n) {
+  if (!n) return
+  S.lcats = []
+  S.lcat = {}
+  S.lf = 'all'
+  var ids = S.looks.slice(1, 4).filter(function (l, i) {
+    return i !== 1
+  }).map(function (l) {
+    return l.id
+  })
+  if (n === 2 || n === 3) {
+    S.lsel = {}
+    S.lnew = true
+  }
+  if (n === 3) {
+    ids.forEach(function (id) {
+      S.lsel[id] = 1
+    })
+    S.lnewv = 'Work'
+  }
+  if (n === 5) {
+    S.lcats = ['Work', 'Weekend']
+    var pk = todaysPicks()[0]
+    if (pk) {
+      S.look = pk
+      S.acc = {}
+    }
+    S.menu = 'savecat'
+  }
+  if (n === 4) {
+    S.lcats = ['Work']
+    ids.forEach(function (id) {
+      S.lcat[id] = ['Work']
+    })
+    S.lf = 'Work'
+  }
+}
+/* s5: which "My looks" the computer shows — A favorites menu (original), B groups */
 function looksFiltered() {
+  return S.s5 === 'B' ? looksFilteredG() : looksFilteredF()
+}
+function looksCtl() {
+  return S.s5 === 'B' ? '' : looksCtlF()
+}
+function looksBody() {
+  return S.s5 === 'B' ? looksBodyG() : looksBodyF()
+}
+function looksFilteredF() {
   return S.looks.filter(function (l) {
     return S.lv === 'all' || l.fav
   })
 }
-function looksCtl() {
+function looksCtlF() {
   var favN = S.looks.filter(function (l) {
     return l.fav
   }).length
@@ -1179,55 +1258,108 @@ function looksCtl() {
     'lv',
   )
 }
-function looksBody() {
-  var ls = looksFiltered()
+function looksBodyF() {
+  var ls = looksFilteredF()
   if (!ls.length)
     return '<div class="sty-empty">No favorites yet — tap ☆ on a look. <button type="button" class="sty-btn" data-act="lclear">Show all</button></div>'
+  return '<div class="sty-looks">' + ls.map(lookCard).join('') + '</div>'
+}
+/* computer "My looks": the same groups as the phone (S.lf, S.lcat), no "Today" chip — picks have their own column */
+function looksFilteredG() {
+  var f = S.lf === 'today' ? 'all' : S.lf
+  return S.looks
+    .filter(function (l) {
+      return S.lsel || f === 'all' || (S.lcat[l.id] || []).indexOf(f) >= 0
+    })
+    .sort(function (a, b) {
+      return (b.fav ? 1 : 0) - (a.fav ? 1 : 0)
+    })
+}
+function looksBodyG() {
+  var ls = looksFilteredG(),
+    sel = S.lsel,
+    bar = lcatBar(true)
+  if (!S.looks.length) return bar + '<div class="sty-empty">No saved looks yet — tap ☆ on the photo.</div>'
+  if (!ls.length)
+    return (
+      bar +
+      '<div class="sty-empty">Nothing in this group yet. <button type="button" class="sty-btn" data-act="lsel">Select looks</button></div>'
+    )
   return (
-    '<div class="sty-looks">' +
+    bar +
+    '<div class="sty-looks' +
+    (sel ? ' sty-looks-sel' : '') +
+    '">' +
     ls
       .map(function (l) {
-        var th
-        if (l.img) th = '<img src="' + esc(A(l.img)) + '" alt="" loading="lazy">'
-        else {
-          var g = { t: '', l: '', b: '', s: '' },
-            acc = {}
-          l.codes.forEach(function (c) {
-            var k = S.CAT[c]
-            if (k === 'a') acc[c] = 1
-            else if (k && !g[k]) g[k] = c
-          })
-          th = figHtml(g, acc, 'sty-fig-fill')
+        if (sel) {
+          var on = !!sel[l.id]
+          return (
+            '<div class="sty-look sty-lpk' +
+            (on ? ' sty-on' : '') +
+            '" data-act="lpick" data-id="' +
+            esc(l.id) +
+            '" role="button" tabindex="0" aria-pressed="' +
+            on +
+            '" title="' +
+            esc(l.items) +
+            '"><div class="sty-th">' +
+            lookThumb(l) +
+            '<span class="sty-ck' +
+            (on ? ' sty-on' : '') +
+            '" aria-hidden="true">' +
+            (on ? '✓' : '') +
+            '</span></div><div class="sty-nm" dir="auto">' +
+            esc(l.name) +
+            '</div><div class="sty-meta">' +
+            esc((S.lcat[l.id] || []).join(' · ') || cap(l.weather)) +
+            '</div></div>'
+          )
         }
-        return (
-          '<div class="sty-look" data-act="wearlook" data-id="' +
-          esc(l.id) +
-          '" role="button" tabindex="0" title="' +
-          esc(l.items) +
-          '"><div class="sty-th">' +
-          th +
-          '<button type="button" class="sty-star' +
-          (l.fav ? ' sty-on' : '') +
-          '" data-act="fav" data-id="' +
-          esc(l.id) +
-          '" aria-pressed="' +
-          !!l.fav +
-          '" aria-label="' +
-          (l.fav ? 'Remove from favorites' : 'Add to favorites') +
-          '">' +
-          ic('star') +
-          '</button>' +
-          (l.photo === 'Real photo' ? '<span class="sty-tag">Real</span>' : '') +
-          '</div>' +
-          '<div class="sty-nm" dir="auto">' +
-          esc(l.name) +
-          '</div><div class="sty-meta">' +
-          esc(cap(l.weather)) +
-          '</div></div>'
-        )
+        return lookCard(l)
       })
       .join('') +
     '</div>'
+  )
+}
+function lookCard(l) {
+  var th
+  if (l.img) th = '<img src="' + esc(A(l.img)) + '" alt="" loading="lazy">'
+  else {
+    var g = { t: '', l: '', b: '', s: '' },
+      acc = {}
+    l.codes.forEach(function (c) {
+      var k = S.CAT[c]
+      if (k === 'a') acc[c] = 1
+      else if (k && !g[k]) g[k] = c
+    })
+    th = figHtml(g, acc, 'sty-fig-fill')
+  }
+  return (
+    '<div class="sty-look" data-act="wearlook" data-id="' +
+    esc(l.id) +
+    '" role="button" tabindex="0" title="' +
+    esc(l.items) +
+    '"><div class="sty-th">' +
+    th +
+    '<button type="button" class="sty-star' +
+    (l.fav ? ' sty-on' : '') +
+    '" data-act="fav" data-id="' +
+    esc(l.id) +
+    '" aria-pressed="' +
+    !!l.fav +
+    '" aria-label="' +
+    (l.fav ? 'Remove from favorites' : 'Add to favorites') +
+    '">' +
+    ic('star') +
+    '</button>' +
+    (l.photo === 'Real photo' ? '<span class="sty-tag">Real</span>' : '') +
+    '</div>' +
+    '<div class="sty-nm" dir="auto">' +
+    esc(l.name) +
+    '</div><div class="sty-meta">' +
+    esc(cap(l.weather)) +
+    '</div></div>'
   )
 }
 function cap(s) {
@@ -1268,11 +1400,7 @@ function buyBody() {
 
 function lowA() {
   return (
-    '<div class="sty-low sty-low-a"><section class="sty-col"><div class="sty-sh"><h2>Today\'s picks</h2><span class="sty-ctl">' +
-    picksCtl() +
-    '</span></div><div class="sty-scroll">' +
-    picksBody() +
-    '</div></section>' +
+    '<div class="sty-low sty-low-a sty-low-one">' +
     '<section class="sty-col"><div class="sty-sh"><h2>My looks</h2><span class="sty-meta">' +
     looksFiltered().length +
     ' of ' +
@@ -1518,13 +1646,18 @@ function lookThumb(l) {
 }
 /* look categories: groups for saved looks, e.g. Studio / Going out; kept in Notion Looks "Tags" (proposed) */
 var LCATS0 = ['Studio', 'Going out', 'Casual', 'Trip']
-function lcatInit(looks) {
+/* s5 B: groups you make yourself — no ready-made groups, saved under their own keys */
+function lk() {
+  return S && S.own ? '_own' : ''
+}
+function lcatInit(looks, own) {
   var m = {}
-  looks.forEach(function (l) {
-    if (l.tags && l.tags.length) m[l.id] = l.tags.slice()
-  })
+  if (!own)
+    looks.forEach(function (l) {
+      if (l.tags && l.tags.length) m[l.id] = l.tags.slice()
+    })
   try {
-    var o = JSON.parse(lsGet('styler_lcat', 'null'))
+    var o = JSON.parse(lsGet('styler_lcat' + (own ? '_own' : ''), 'null'))
     if (o && typeof o === 'object')
       Object.keys(o).forEach(function (k) {
         if (Array.isArray(o[k])) m[k] = o[k]
@@ -1532,17 +1665,18 @@ function lcatInit(looks) {
   } catch (e) {}
   return m
 }
-function lcatsInit(looks) {
-  var a = LCATS0.slice(),
+function lcatsInit(looks, own) {
+  var a = own ? [] : LCATS0.slice(),
     add = function (t) {
       t = String(t || '').trim()
       if (t && a.indexOf(t) < 0) a.push(t)
     }
-  looks.forEach(function (l) {
-    ;(l.tags || []).forEach(add)
-  })
+  if (!own)
+    looks.forEach(function (l) {
+      ;(l.tags || []).forEach(add)
+    })
   try {
-    ;(JSON.parse(lsGet('styler_lcats', '[]')) || []).forEach(add)
+    ;(JSON.parse(lsGet('styler_lcats' + (own ? '_own' : ''), '[]')) || []).forEach(add)
   } catch (e) {}
   return a
 }
@@ -1551,7 +1685,7 @@ function lcatN(c) {
     return (S.lcat[l.id] || []).indexOf(c) >= 0
   }).length
 }
-function lcatBar() {
+function lcatBar(noToday) {
   var chip = function (v, lab, on, extra) {
     return '<button type="button" class="sty-lc' + (on ? ' sty-on' : '') + '" ' + extra + '>' + lab + '</button>'
   }
@@ -1568,21 +1702,24 @@ function lcatBar() {
         })
         .join('')
     h += S.lnew
-      ? '<input class="sty-lcin" type="text" maxlength="18" placeholder="New group" aria-label="New group name" data-lnew="1">'
+      ? '<input class="sty-lcin" type="text" maxlength="18" placeholder="New group" aria-label="New group name" data-lnew="1"' +
+        (S.lnewv ? ' value="' + esc(S.lnewv) + '"' : '') +
+        '>'
       : chip('', '+ New', false, 'data-act="lnew"')
     return '<div class="sty-lcbar sty-lcsel">' + h + '<button type="button" class="sty-lc sty-lcdone" data-act="lsel">Done</button></div>'
   }
   var h2 =
-    chip('all', 'All', S.lf === 'all', 'data-act="lf" data-v="all"') +
-    chip('today', 'Today', S.lf === 'today', 'data-act="lf" data-v="today"') +
+    chip('all', 'All', S.lf === 'all' || (noToday && S.lf === 'today'), 'data-act="lf" data-v="all"') +
+    (noToday ? '' : chip('today', 'Today', S.lf === 'today', 'data-act="lf" data-v="today"')) +
     S.lcats
       .filter(function (c) {
-        return lcatN(c) || S.lf === c
+        return S.own || lcatN(c) || S.lf === c
       })
       .map(function (c) {
         return chip(c, esc(c) + ' <i>' + lcatN(c) + '</i>', S.lf === c, 'data-act="lf" data-v="' + esc(c) + '"')
       })
       .join('')
+  if (S.own) h2 += chip('', '+ New group', false, 'data-act="lnewg"')
   return (
     '<div class="sty-lcbar">' +
     h2 +
@@ -1597,10 +1734,10 @@ function addLcat(name) {
   if (S.lcats.indexOf(name) < 0) {
     S.lcats.push(name)
     lsSet(
-      'styler_lcats',
+      'styler_lcats' + lk(),
       JSON.stringify(
         S.lcats.filter(function (c) {
-          return LCATS0.indexOf(c) < 0
+          return S.own || LCATS0.indexOf(c) < 0
         }),
       ),
     )
@@ -1621,11 +1758,11 @@ function lassign(c) {
     if (!all) a.push(c)
     S.lcat[id] = a
   })
-  lsSet('styler_lcat', JSON.stringify(S.lcat))
+  lsSet('styler_lcat' + lk(), JSON.stringify(S.lcat))
   ids.forEach(function (id) {
     write('lookTags', { id: id, Tags: S.lcat[id].slice() }, function () {
       S.lcat = prev
-      lsSet('styler_lcat', JSON.stringify(prev))
+      lsSet('styler_lcat' + lk(), JSON.stringify(prev))
     })
   })
 }
@@ -1868,8 +2005,15 @@ function draw(root) {
   var lin = root.querySelector('[data-lnew]')
   if (lin && lin.focus) lin.focus()
 }
+/* s1 D: compact on a phone, figure left on a computer */
+var NARROW = '(max-width: 640px)'
+function layoutOf(o) {
+  if (o.s1 !== 'D') return o.s1
+  return window.matchMedia && window.matchMedia(NARROW).matches ? 'C' : 'A'
+}
 function drawInner(root) {
-  var o = root._sty.opts
+  var o = Object.assign({}, root._sty.opts, { s1: layoutOf(root._sty.opts) })
+  S.s5 = o.s5
   if (o.s1 === 'C') {
     root.className = 'pg pg-styler sty-s1C'
     root.innerHTML = drawC()
@@ -2063,6 +2207,10 @@ function onAct(root, el, ev) {
     case 'save': {
       S.menu = null
       if (savedLook(S.look, S.acc)) break
+      if (S.own && prevMenu !== 'savecat') {
+        S.menu = 'savecat'
+        break
+      }
       var row = newRow(S.look, S.acc)
       createRow(row, 'saveLook', rowPayload(row))
       break
@@ -2177,6 +2325,7 @@ function onAct(root, el, ev) {
       break
     case 'lclear':
       S.lv = 'all'
+      S.lf = 'all'
       break
     case 'tab':
       S.tab = v
@@ -2188,6 +2337,7 @@ function onAct(root, el, ev) {
     case 'lsel':
       S.lsel = S.lsel ? null : {}
       S.lnew = false
+      S.lnewv = null
       break
     case 'lpick': {
       var lid = el.getAttribute('data-id')
@@ -2199,6 +2349,14 @@ function onAct(root, el, ev) {
       lassign(v)
       break
     case 'lnew':
+      S.lnew = true
+      break
+    case 'savein':
+      S.menu = null
+      saveIn(v)
+      break
+    case 'lnewg':
+      S.lsel = {}
       S.lnew = true
       break
     case 'wish': {
@@ -2328,11 +2486,25 @@ function bind(root) {
     true,
   )
   root.addEventListener('keydown', function (ev) {
+    if (ev.target.getAttribute && ev.target.getAttribute('data-snew')) {
+      if (ev.key === 'Enter') {
+        ev.preventDefault()
+        var nm3 = String(ev.target.value || '').trim()
+        S.menu = null
+        if (nm3) saveIn(nm3)
+        draw(root)
+      } else if (ev.key === 'Escape') {
+        S.menu = null
+        draw(root)
+      }
+      return
+    }
     if (ev.target.getAttribute && ev.target.getAttribute('data-lnew')) {
       if (ev.key === 'Enter') {
         ev.preventDefault()
         var nm2 = addLcat(ev.target.value)
         S.lnew = false
+        S.lnewv = null
         if (nm2) lassign(nm2)
         draw(root)
       } else if (ev.key === 'Escape') {
@@ -2366,9 +2538,10 @@ PAGES.styler = {
           label: 'Compact',
           desc: 'תמונה גדולה עם כפתורים עליה, שורת סיבות, טאבים של קטגוריות ושורת פריטים אחת — הכל בלי גלילה, גם בטלפון',
         },
+        { v: 'D', label: 'Compact phone · Figure left computer', desc: 'בטלפון: Compact. במחשב: דמות משמאל, שורות הארון מימין' },
       ],
       def: 'C',
-      rec: 'C',
+      rec: 'D',
     },
     {
       id: 's2',
@@ -2380,7 +2553,7 @@ PAGES.styler = {
       ],
       def: 'A',
       rec: 'B',
-      when: { s1: ['A', 'B'] },
+      when: { s1: ['A', 'B', 'D'] },
     },
     {
       id: 's3',
@@ -2392,7 +2565,7 @@ PAGES.styler = {
       ],
       def: 'A',
       rec: 'A',
-      when: { s1: ['A', 'B'] },
+      when: { s1: ['A', 'B', 'D'] },
     },
     {
       id: 's4',
@@ -2404,15 +2577,44 @@ PAGES.styler = {
       ],
       def: 'A',
       rec: 'A',
-      when: { s1: ['A', 'B'] },
+      when: { s1: ['A', 'B', 'D'] },
+    },
+    {
+      id: 's5',
+      title: 'My looks (מחשב)',
+      why: 'איך מסדרים את הלוקים השמורים',
+      choices: [
+        { v: 'A', label: 'Favorites', desc: 'תפריט: מועדפים · כל הלוקים' },
+        { v: 'B', label: 'Groups', desc: 'קבוצות שאתה יוצר: Select → בוחרים לוקים → מוסיפים לקבוצה או + New. כמו בטלפון' },
+      ],
+      def: 'A',
+      rec: 'B',
+      when: { s1: ['A', 'B', 'D'] },
     },
   ],
   render: function (root, data, opts, api) {
     if (!S || S.fetchedAt !== data.fetchedAt) init(data)
     else S.data = data // same fetch → keep look, locks, undo, saved looks
-    var o = Object.assign({ s1: 'C', s2: 'A', s3: 'A', s4: 'A' }, opts || {})
+    var o = Object.assign({ s1: 'C', s2: 'A', s3: 'A', s4: 'A', s5: 'A' }, opts || {})
     root._sty = { opts: o, api: api }
     S.root = root
+    var own = o.s5 === 'B'
+    if (!!S.own !== own) {
+      S.own = own
+      S.lcats = lcatsInit(S.looks, own)
+      S.lcat = lcatInit(S.looks, own)
+      S.lf = 'all'
+    }
+    if (own && !S.stepDone) {
+      S.stepDone = true
+      stepState(Number(new URLSearchParams(window.location.search).get('step')) || 0)
+    }
+    if (!root._styMq && window.matchMedia) {
+      root._styMq = true
+      window.matchMedia(NARROW).addEventListener('change', function () {
+        if (root._sty && root._sty.opts.s1 === 'D') draw(root)
+      })
+    }
     bind(root)
     draw(root)
   },
