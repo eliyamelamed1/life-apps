@@ -11,14 +11,17 @@ export const ToggleTask = AppIntentManager.register({
     setWant(id, done, at) // last tap's wish; redraws never prune it
     Widget.reloadAll()
     // keep the ticked task a few seconds (tap again to undo), then redraw so it disappears; runs alongside the Notion write
+    let saved = false
     const hide = done ? sleep(UNDO_MS + 300).then(() => Widget.reloadAll()) : null
     try {
-      await withTimeout(setDone(id, done), 10e3)
+      await withTimeout(setDone(id, done), 10e3); saved = done
       const w = getWant(id) // tapped again meanwhile with the other value: make sure Notion ends on the last tap
       if (w && w.at !== at && w.done !== done) await withTimeout(setDone(id, w.done), 10e3)
     } catch (e) { const o = getOv(); if (o[id]?.at === at) { delete o[id]; setOv(o) } } // undo on failure
     Widget.reloadAll()
     if (hide) await hide
+    // Notion has it: take it out of the saved list too, so it can't come back when the phone is offline later
+    if (saved && getWant(id)?.done) Storage.set("tasks", (Storage.get<any[]>("tasks") ?? []).filter(x => x.id !== id))
   }
 })
 export const SetTab = AppIntentManager.register({
@@ -29,15 +32,20 @@ export const Page = AppIntentManager.register({
   name: "Page", protocol: AppIntentProtocol.AppIntent,
   perform: async ({ key, to }: { key: string; to: number }) => { const ui = getUI(); setUI({ page: { ...ui.page, [key]: Math.max(0, to) } }); Widget.reloadAll() }
 })
+// The big Home widget starts each day's list from the top again when another day or month opens
+const pagesLeft = () => Object.fromEntries(Object.entries(getUI().page).filter(([k]) => !k.startsWith("home")))
 export const CalDay = AppIntentManager.register({
   name: "CalDay", protocol: AppIntentProtocol.AppIntent,
   perform: async ({ which, day }: { which: "month" | "week"; day: string }) => { // tap the picked day again = back to today
     const ui = getUI(), cur = which === "month" ? ui.calSel : ui.wkSel, v = cur === day ? null : day
-    setUI(which === "month" ? { calSel: v } : { wkSel: v }); Widget.reloadAll() }
+    if (which === "week") setUI({ wkSel: v })
+    else { const [y, m] = day.split("-").map(Number), n = new Date(); setUI({ calSel: v, calMonth: (y - n.getFullYear()) * 12 + m - 1 - n.getMonth(), page: pagesLeft() }) } // the tapped day's own month, also when the widget was drawn before midnight
+    Widget.reloadAll() }
 })
 export const CalMonth = AppIntentManager.register({
   name: "CalMonth", protocol: AppIntentProtocol.AppIntent,
-  perform: async (delta: number) => { const ui = getUI(); setUI({ calMonth: ui.calMonth + delta, calSel: null }); Widget.reloadAll() }
+  perform: async (delta: number) => { const ui = getUI(); setUI({ calMonth: delta ? ui.calMonth + delta : 0, calSel: null, page: pagesLeft() }); // 0 = back to today
+    Widget.reloadAll() }
 })
 export const Refresh = AppIntentManager.register({ // ↻ on the widget: drop cached tasks/events so Notion + Google are read again now
   name: "Refresh", protocol: AppIntentProtocol.AppIntent,

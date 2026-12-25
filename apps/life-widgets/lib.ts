@@ -94,11 +94,16 @@ function toTask(p: any): Task {
 // Taps re-draw from cache (instant); Notion is re-read at most every 5 min.
 const FRESH = 5 * 60e3
 export const clearCache = () => { Storage.remove("tasksAt"); Storage.remove("evc") }
-export async function loadTasks(force = false): Promise<{ tasks: Task[]; stale: boolean; err?: string }> {
+const later = (a: string, b: string) => a > b ? a : b
+// when the shown tasks were last read, for the offline line
+export const tasksFrom = () => { const at = Storage.get<number>("tasksOk"); if (!at) return ""; const d = new Date(at); return d.toDateString() === new Date().toDateString() ? hm(d) : shortDate(ymd(d)) }
+// to = the last day a widget needs (a month further ahead reads further)
+export async function loadTasks(force = false, to = ""): Promise<{ tasks: Task[]; stale: boolean; err?: string }> {
   const at = Storage.get<number>("tasksAt"), cached = Storage.get<Task[]>("tasks")
-  if (!force && cached && at && Date.now() - at < FRESH) return { tasks: cached, stale: false }
+  if (!force && cached && at && Date.now() - at < FRESH && (!to || (Storage.get<string>("tasksTo") ?? "") >= to)) return { tasks: cached, stale: false }
   try {
-    const horizon = addDays(todayKey(), 92), out: Task[] = []; let cursor: string | undefined
+    const horizon = later(addDays(todayKey(), 92), to)
+    const read = async () => { const out: Task[] = []; let cursor: string | undefined
     do {
       const res: any = await notion(`data_sources/${await tasksDs()}/query`, "POST", {
         page_size: 100, start_cursor: cursor,
@@ -109,7 +114,9 @@ export async function loadTasks(force = false): Promise<{ tasks: Task[]; stale: 
       // events (dated Event rows, timed rows) show in the calendar, not here; undated Event rows stay tasks
       out.push(...res.results.filter((p: any) => !isEvPage(p)).map(toTask)); cursor = res.has_more ? res.next_cursor : undefined
     } while (cursor && out.length < 300)
-    Storage.set("tasks", out); Storage.set("tasksAt", Date.now()); Storage.remove("taskErr"); return { tasks: out, stale: false }
+    return out }
+    const out = await withTimeout(read(), READ_MS)
+    Storage.set("tasks", out); Storage.set("tasksAt", Date.now()); Storage.set("tasksOk", Date.now()); Storage.set("tasksTo", horizon); Storage.remove("taskErr"); return { tasks: out, stale: false }
   } catch (e: any) { const err = String(e?.message ?? e); Storage.set("taskErr", err); return { tasks: Storage.get<Task[]>("tasks") ?? [], stale: true, err } }
 }
 export async function setDone(id: string, done: boolean) {
@@ -154,11 +161,13 @@ export const READ_MS = 12e3, ICS_MAX = 8e6
 export const withTimeout = <T,>(p: Promise<T>, ms: number): Promise<T> => new Promise((ok, no) => {
   const t = setTimeout(() => no(new Error("timed out")), ms); p.then(v => { clearTimeout(t); ok(v) }, e => { clearTimeout(t); no(e) })
 })
-// read one source; on failure keep its last good list and note the failure
-async function source(k: string, read: () => Promise<Ev[]>): Promise<{ list: Ev[]; failed: boolean }> {
-  try { const list = await withTimeout(read(), READ_MS); Storage.set("evSrc_" + k, list); Storage.set("evOk_" + k, Date.now()); return { list, failed: false } }
-  catch (e) { return { list: Storage.get<Ev[]>("evSrc_" + k) ?? [], failed: true } }
+// read one source; on failure use the last good list of this range (or whatever other ranges hold) and note the failure
+async function source(k: string, range: string, read: () => Promise<Ev[]>): Promise<{ list: Ev[]; failed: boolean }> {
+  try { const list = await withTimeout(read(), READ_MS); const old = kept(k); delete old[range]
+    Storage.set("evSrc_" + k, Object.fromEntries([...Object.entries(old).slice(-3), [range, list]])); Storage.set("evOk_" + k, Date.now()); return { list, failed: false } }
+  catch (e) { const old = kept(k); return { list: old[range] ?? Object.values(old).flat(), failed: true } }
 }
+const kept = (k: string): Record<string, Ev[]> => { const v = Storage.get<any>("evSrc_" + k); return Array.isArray(v) ? { "": v } : v ?? {} }
 // Open Notion rows that are events (see isEvPage). Holiday copies (ids like 20261225_… / holiday-…) are skipped.
 export function notionToEv(p: any): Ev | null {
   const due: string | null = prop(p, "Due")?.date?.start ?? null, eid: string = (prop(p, "Event ID")?.rich_text ?? []).map((x: any) => x.plain_text).join("")
@@ -269,9 +278,9 @@ export async function loadEvents(from: string, days: number): Promise<Ev[]> {
   if (evc[key] && Date.now() - evc[key].at < FRESH) return evc[key].list
   const to = addDays(from, days), s = new Date(from + "T00:00:00"), e = new Date(to + "T00:00:00")
   const [g, n, p] = await Promise.all([
-    gcalUrl() ? source("google", () => readGoogle(from, to)) : Promise.resolve({ list: [] as Ev[], failed: false }),
-    source("notion", () => readNotion(from, to)),
-    source("phone", () => readPhone(s, e))])
+    gcalUrl() ? source("google", key, () => readGoogle(from, to)) : Promise.resolve({ list: [] as Ev[], failed: false }),
+    source("notion", key, () => readNotion(from, to)),
+    source("phone", key, () => readPhone(s, e))])
   const inRange = (l: Ev[]) => l.filter(x => x.day >= from && x.day < to)
   const out = mergeEvents([inRange(g.list), inRange(n.list), inRange(p.list)])
   const bad = ([["notion", n], ["google", g], ["phone", p]] as const).filter(([, r]) => r.failed)
@@ -280,7 +289,8 @@ export async function loadEvents(from: string, days: number): Promise<Ev[]> {
     Storage.set("evWarn", `${bad.map(([k]) => k === "notion" ? "Notion" : k === "google" ? "Google" : "iPhone calendar").join(" + ")} not updated` + (d ? ` since ${d.toDateString() === new Date().toDateString() ? hm(d) : shortDate(ymd(d)) + " " + hm(d)}` : ""))
   } else Storage.remove("evWarn")
   for (const k in evc) if (Date.now() - evc[k].at >= FRESH) delete evc[k]
-  evc[key] = { at: Date.now(), list: out }; Storage.set("evc", evc); return out
+  evc[key] = { at: Date.now() - (bad.length ? FRESH - 60e3 : 0), list: out } // after a failed read, try again in a minute
+  Storage.set("evc", evc); return out
 }
 export async function testIcs(u: string) {
   try { await withTimeout(fetchIcs(u), READ_MS); return "ok" }

@@ -48,28 +48,31 @@ export function monthGrid(offset: number) {
 }
 // How many event lines (0 to 2) each week gets, and its height. Weeks that are over show dates only.
 // When that leaves less than `need` for the list, the weeks farthest from the picked day give up a line first.
-export const WEEK_H = [23, 33, 47], OVER_H = 19
+export const WEEK_H = [23, 33, 47], OVER_H = 19, CALM_H = 27 // CALM_H: a month with no events at all has room for taller squares
 export function weekPlan(weeks: (string | null)[][], evs: Ev[], sel: string, space: number, need: number) {
   const T = todayKey(), thisMonth = weeks.some(w => w.includes(T))
   const over = weeks.map(w => thisMonth && (w.filter(Boolean).pop() as string) < T)
   const lines = weeks.map((w, i) => over[i] ? 0 : Math.min(2, Math.max(...w.map(k => k ? evsOn(evs, k).length : 0))))
-  const h = () => weeks.map((_, i) => over[i] ? OVER_H : WEEK_H[lines[i]]), sum = () => h().reduce((a, b) => a + b, 0)
+  const calm = !thisMonth && lines.every(n => !n)
+  const h = () => weeks.map((_, i) => calm ? CALM_H : over[i] ? OVER_H : WEEK_H[lines[i]]), sum = () => h().reduce((a, b) => a + b, 0)
   const mine = Math.max(0, weeks.findIndex(w => w.includes(sel))), far = weeks.map((_, i) => i).sort((a, b) => Math.abs(b - mine) - Math.abs(a - mine))
   for (const to of [1, 0]) for (const i of far) if (space - sum() < need && lines[i] > to && !(i === mine && to === 0)) lines[i] = to
   return { over, lines, hs: h(), used: sum() }
 }
+export const isHe = (s: string) => /[\u0590-\u05FF]/.test(s.match(/\p{L}/u)?.[0] ?? "")
 
 // Invites hide the one word that matters ("Your in-person interview for the Senior … role at Acme | …").
 // Interview invites become "Acme · in-person interview" (or just "Acme" when tiny); every other title stays as written.
 export function shortTitle(s: string, tiny = false): string {
   const t = (s ?? "").replace(/\s+/g, " ").trim()
+  if (/prepar|\bprep\b|cancel|declined|הכנה|להתכונן|בוטל/i.test(t)) return t // not the interview itself
   const he = tiny && t.match(/ראיון[^A-Za-z]*([A-Z][\w.&]*)/); if (he) return he[1]
   if (!/interview/i.test(t)) return t.replace(/^Ticket: /, "")
-  const m = t.match(/@ ?([^|,\-–(]+)/) ?? t.match(/\b(?:with|in|at) ([A-Z][\w.&]*(?: [A-Z][\w.&]*)?)/) ?? t.match(/ [-–] ([A-Z][^|,(]+)$/)
+  const m = t.match(/@ ?([^|,\-–(]+)/) ?? t.match(/\b(?:with|at) ([A-Z][\w.&]*(?: [A-Z][\w.&]*)?)/) ?? t.match(/\bin ([A-Z][\w.&]*(?: [A-Z][\w.&]*)?) offices?\b/) ?? t.match(/ [-–] ([A-Z][^|,(]+)$/)
   if (!m) return t
   const co = m[1].replace(/ (office|offices)$/i, "").trim(); if (tiny) return co
   const kind = /phone/i.test(t) ? "phone" : /video|zoom|google meet/i.test(t) ? "video" : /in-person|office/i.test(t) ? "in-person" : ""
   return `${co} · ${kind ? kind + " " : ""}interview`
 }
 // An emoji before a name would push the text off the shared left line
-export const plain = (s: string) => s.replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, "") || s
+export const plain = (s: string) => s.replace(/^[\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}\uFE0F\u200D\s]+/u, "") || s

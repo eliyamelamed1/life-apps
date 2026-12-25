@@ -1,6 +1,6 @@
 // Home-screen widget. Parameter "home" (large) = the dashboard's Home, "calendar" = Calendar widget, "styler" = Styler outfit picker, anything else = Tasks widget.
 import { Widget, Script, VStack, HStack, Text, Spacer, Button, Link, Image, Circle, RoundedRectangle } from "scripting"
-import { C, TOPICS, Row, Ev, loadTasks, loadEvents, evWarn, getUI, getOv, setOv, mergeTicks, todayKey, addDays, dayLabel, shortDate, headDate, ymd } from "./lib"
+import { C, TOPICS, Row, Ev, loadTasks, loadEvents, evWarn, tasksFrom, getUI, getOv, setOv, mergeTicks, todayKey, addDays, dayLabel, shortDate, headDate, ymd } from "./lib"
 import { ToggleTask, SetTab, Page, CalDay, CalMonth, Refresh } from "./app_intents"
 import { HomeWidget, HOME_BG } from "./home_widget"
 import { monthGrid } from "./home_lib"
@@ -63,8 +63,8 @@ function Tabs({ tab }: { tab: string }) {
   </HStack>
 }
 let NEXT_HIDE: number | null = null // when a just-ticked task should disappear (redraw then)
-async function taskRows() {
-  const { tasks, stale, err } = await loadTasks()
+async function taskRows(to = "") {
+  const { tasks, stale, err } = await loadTasks(false, to)
   // merge optimistic ticks: a ticked task stays a few seconds (tap again to undo), then only open tasks show
   const ov = getOv(), m = mergeTicks(tasks, ov, Date.now())
   if (m.changed) setOv(ov)
@@ -76,7 +76,7 @@ async function taskRows() {
 async function TasksWidget() {
   const { rows, stale, err } = await taskRows()
   const ui = getUI(), tab = small ? "today" : ui.tab
-  const near = rows.filter(t => !t.due || t.due <= addDays(T, 30)) // the calendars read further ahead than this list
+  const near = rows.filter(t => !t.due || t.myDay || t.due <= addDays(T, 30)) // the calendars read further ahead than this list
   const L = near.filter(t => tab === "all" ? true : tab === "next" ? !!t.due && t.due > T : (!t.due || t.due <= T || t.myDay))
   const left = rows.filter(t => !t.done && (!t.due || t.due <= T)).length, late = rows.filter(t => !t.done && t.due && t.due < T).length
   if (small) {
@@ -249,8 +249,8 @@ async function CalendarWidget() {
 
 async function homeView() {
   const { first, days } = monthGrid(getUI().calMonth)
-  const evs = await loadEvents(first, Math.max(days, 45)), { rows, err } = await taskRows()
-  const warn = !err ? evWarn() : err.includes("No Notion token") ? "No Notion token. Open LifeWidgets → Save and test" : "Can't reach Notion. Showing the last tasks"
+  const [evs, { rows, err }] = await Promise.all([loadEvents(first, Math.max(days, 45)), taskRows(addDays(first, days - 1))]), at = tasksFrom()
+  const warn = !err ? evWarn() : err.includes("No Notion token") ? "Not connected. Open LifeWidgets → Save and test" : "Can't reach Notion" + (at ? ` · tasks from ${at}` : "")
   return <HomeWidget evs={evs} rows={rows} warn={warn} size={{ width: Widget.displaySize?.width ?? 338, height: Widget.displaySize?.height ?? 354 }} />
 }
 async function main() {

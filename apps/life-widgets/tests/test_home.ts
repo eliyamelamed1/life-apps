@@ -1,10 +1,11 @@
 // The big "home" widget: boxes beside the date, event lines, the day list and its pages, and how the month shares its space. Made-up data.
 process.env.TZ = "Asia/Jerusalem"
 import { register } from "node:module"
-register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, n) { try { return await n(s, c) } catch (e) { if (s.startsWith("./")) return n(s + ".ts", c); throw e } }`))
+import { readFileSync, writeFileSync, rmSync } from "node:fs"
+register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, n) { if (s === "scripting") return { url: "data:text/javascript,export const AppIntentProtocol={},Widget={reloadAll(){}},AppIntentManager={register:o=>o.perform}", shortCircuit: true }; try { return await n(s, c) } catch (e) { if (s.startsWith("./")) return n(s + ".ts", c); throw e } }`))
 const store: Record<string, any> = {}
 ;(globalThis as any).Storage = { get: (k: string) => store[k] ?? null, set: (k: string, v: any) => { store[k] = v }, remove: (k: string) => { delete store[k] } }
-;(globalThis as any).Keychain = { get: () => null }
+;(globalThis as any).Keychain = { get: (k: string) => k === "notion_token" ? "x" : null }
 const RD = Date; let NOW = "2027-03-19T12:00:00+02:00"
 ;(globalThis as any).Date = class extends RD { constructor(...a: any[]) { if (a.length) super(...(a as [any])); else super(NOW) } static now() { return new RD(NOW).getTime() } }
 const H = await import("../home_lib.ts")
@@ -58,4 +59,25 @@ eq([calm.over, calm.lines], [[true, true, false, false, false], [0, 0, 0, 1, 0]]
 // H7 names
 eq(["Your phone interview with Acme Security", "Architecture Interview @ Northwind", "🪴 Water the plants", "Ticket: Dev Day"].map(s => H.plain(H.shortTitle(s, true))), ["Acme Security", "Northwind", "Water the plants", "Dev Day"], "H7 short names")
 eq(H.shortTitle("Your phone interview with Acme"), "Acme · phone interview", "H7 list name")
+eq(["Prepare for interview at Acme", "Canceled: interview with Acme", "הכנה לראיון Acme", "Lunch and interview in Tel Aviv"].filter(x => H.shortTitle(x, true) !== x), [], "H7 prep, cancelled and other titles stay whole")
+eq(["ראיון Acme", "Acme ראיון", "💻 שלום", "10:00 gym"].map(H.isHe), [true, false, true, false], "H7 which side a name starts on")
+// H8 taps: day, month, back to today, pages, across midnight
+const f = new URL("../_intents_test.ts", import.meta.url); writeFileSync(f, readFileSync(new URL("../app_intents.tsx", import.meta.url), "utf8").split("// ---------------- STYLER")[0].replace(/^import .*styler_.*$/gm, ""))
+const A: any = await import("../_intents_test.ts").finally(() => rmSync(f)), L = await import("../lib.ts"), ui = () => { const u = L.getUI(); return [u.calMonth, u.calSel] }
+await A.CalMonth(1); await A.CalMonth(1); await A.CalDay({ which: "month", day: "2027-05-05" }); eq(ui(), [2, "2027-05-05"], "H8 a day two months ahead")
+await A.CalMonth(0); await A.CalMonth(0); eq(ui(), [0, null], "H8 Today, tapped twice, lands on today")
+NOW = "2027-03-20T00:01:00+02:00"; await A.CalDay({ which: "month", day: "2027-05-05" }); eq(ui(), [2, "2027-05-05"], "H8 a tap on last night's picture opens the day it shows"); await A.CalMonth(0)
+await A.Page({ key: "home2027-03-20", to: 2 }); await A.Page({ key: "tasks", to: 1 }); await A.CalDay({ which: "month", day: "2027-03-25" }); eq(L.getUI().page, { tasks: 1 }, "H8 another day starts from its first items")
+// H9 a finished task leaves the saved list, so it can't come back offline
+let up = true, tasksTo: any[] = []; const page = (id: string, due: string, type = "Task") => ({ id, properties: { "Task name": { title: [{ plain_text: id }] }, Due: { date: { start: due } }, Type: { select: { name: type } } } })
+;(globalThis as any).fetch = async (u: string, o: any) => { if (!up) throw new Error("offline"); const b = o.body ? JSON.parse(o.body) : {}; tasksTo.push(JSON.stringify(b)); return { ok: true, json: async () => ({ results: o.method === "PATCH" ? [] : [page("ev-" + NOW.slice(0, 10), "2027-03-28", "Event"), page("ev-may", "2027-05-05", "Event"), page("task", "2027-03-28")], has_more: false }) } }
+;(globalThis as any).CalendarEvent = { getAll: async () => [] }; store.tasksDs = "ds"
+eq((await L.loadTasks(true)).tasks.map(x => x.id), ["task"], "H9 tasks read"); await A.ToggleTask({ id: "task", done: true, t: { id: "task" } }); eq(store.tasks, [], "H9 the ticked task is out of the saved list")
+// H10 a month further ahead reads its tasks too; a near one uses the saved list
+tasksTo = []; await L.loadTasks(false, "2027-04-30"); eq(tasksTo.length, 0, "H10 saved list used"); await L.loadTasks(false, "2027-08-31"); ok(tasksTo[0].includes("2027-08-31"), "H10 August read to its last day")
+// H11 offline after looking at another month: this month's events are still there, and the reading is tried again soon
+await L.loadEvents("2027-03-01", 45); await L.loadEvents("2027-05-01", 45); up = false; L.clearCache()
+eq([(await L.loadEvents("2027-03-01", 45)).map(x => x.day), L.evWarn().startsWith("Notion not updated")], [["2027-03-28"], true], "H11 March's events kept offline, with a warning")
+up = true; NOW = "2027-03-20T00:03:00+02:00"; await L.loadEvents("2027-03-01", 45); eq(L.evWarn(), "", "H11 back online two minutes later: read again")
+eq([(up = false, L.clearCache(), await L.loadTasks(false)).err !== undefined, L.tasksFrom()], [true, "00:01"], "H11 offline line says when the tasks were read")
 console.log(fails ? `${fails} FAILED` : "ALL PASS"); if (fails) process.exit(1)

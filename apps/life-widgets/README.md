@@ -4,17 +4,21 @@ iPhone Home Screen widgets for the [Scripting](https://scripting.fun) app: Tasks
 
 ## Install
 
-1. In Scripting, import this folder (the import link pins a commit).
+1. In Scripting, import this folder (the import link pins a commit), or open the `LifeWidgets.scripting` file.
 2. Run **LifeWidgets** → Setup:
    - **1 · Notion**: paste an internal integration token, and share your Tasks database with that integration. The widget finds the database by name.
    - **2 · Google Calendar**: paste your calendar's "Secret address in iCal format". It stays in the phone's Keychain.
    - **3 · iPhone Calendar**: allow access (holidays and repeating events).
    - **5 · Styler**: paste the Styler key once (or open the key link). It unpacks the clothes photos on the phone.
-3. Add a Scripting widget → Script `LifeWidgets`, Parameter `tasks`, `calendar` or `styler` (large).
+3. Add a **large** Scripting widget → Script `LifeWidgets`, Parameter `home`, `tasks`, `calendar` or `styler`.
 
 Widgets refresh on their own when iOS allows (about every 15 to 30 minutes). On the Large calendar, tap **↻** (next to ‹ ›) to read Notion and Google again right away.
 
 No tokens, ids or addresses live in this code.
+
+## Home widget
+
+Large widget, same look as the Life Dashboard Home: the month, and the picked day's list under it. Beside a date, a blue box counts open tasks and a red box overdue ones; the first event is under it, then "+N" more. Tap a day = its list; tap a task = done; "N more" = the next items; tap today again = read Notion and Google now; ＋ = add a task to the picked day. Smaller sizes with Parameter `home` show the Calendar widget. The logic is in `home_lib.ts`, the drawing in `home_widget.tsx`.
 
 ## Styler widget
 
@@ -25,8 +29,5 @@ The photos are personal, so this public repo holds them only encrypted (`styler_
 ## Tests
 
 ```bash
-node --experimental-strip-types tests/test.ts
-node --experimental-strip-types tests/test_review1.ts
-node --experimental-strip-types tests/test_refresh.ts
-node --experimental-strip-types tests/test_styler.ts
+npm test
 ```
