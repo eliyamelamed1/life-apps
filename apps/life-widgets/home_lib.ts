@@ -35,7 +35,8 @@ export function pick({ evs, rows }: Data, k: string, n = 999): Item[] {
   return [...late.slice(0, b).map(t => ({ t })), ...ev.slice(0, a).map(e => ({ e })), ...td.slice(0, c).map(t => ({ t }))]
 }
 export function pages(d: Data, k: string, per: number): Item[][] {
-  const first = pick(d, k, per), seen = new Set<any>(first.map(x => x.t?.id ?? x.e)), rest = pick(d, k).filter(x => !seen.has(x.t?.id ?? x.e))
+  const first = pick(d, k, per), seen = new Set<any>(first.map(x => x.t?.id ?? x.e)), left = pick(d, k).filter(x => !seen.has(x.t?.id ?? x.e))
+  const rest = [...left.filter(x => x.e), ...left.filter(x => !x.e)] // the first tap shows the day's other events, before the rest of the overdue
   const out = [first]; for (let i = 0; i < rest.length; i += per) out.push(rest.slice(i, i + per)); return out
 }
 

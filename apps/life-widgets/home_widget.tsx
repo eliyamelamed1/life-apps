@@ -40,6 +40,12 @@ function EvLine({ e, h, line }: { e: Ev; h: number; line: boolean }) {
 }
 const lines = (items: Item[], h: number) => items.map((x, i) => x.e ? <EvLine e={x.e} h={h} line={i > 0} /> : <TaskLine t={x.t!} h={h} line={i > 0} />)
 
+// One button of the list's last line. "N more" keeps its place on every page, so tapping again goes on; Back returns one page.
+function Turn({ w, to, k, children }: { w?: number; to: number | null; k: string; children?: any }) {
+  if (to === null) return <Spacer frame={{ width: w! }} />
+  const f = w ? { width: w, height: MORE - 1, alignment: "leading" } : { height: MORE - 1, maxWidth: "infinity" }
+  return <Button buttonStyle="plain" intent={Page({ key: k, to })}><HStack spacing={5} frame={f as any} background={P.bg}>{children}</HStack></Button>
+}
 // One day's list in a fixed space. What doesn't fit is one tap away: the last line turns to the next items, then back to the first.
 const ROW = 26, MORE = 24
 function DayList({ d, k, room, none }: { d: Data; k: string; room: number; none: string }) {
@@ -49,9 +55,12 @@ function DayList({ d, k, room, none }: { d: Data; k: string; room: number; none:
   return <VStack spacing={0} frame={{ height: room, maxWidth: "infinity", alignment: "top" }}>
     {all.length ? lines(ps[i], h) : <Text font={13} foregroundStyle={P.mut} frame={{ height: Math.min(30, room), maxWidth: "infinity", alignment: "leading" }} lineLimit={1}>{none}</Text>}
     <Spacer />
-    {turns ? <Button buttonStyle="plain" intent={Page({ key, to: last ? 0 : i + 1 })}><VStack spacing={0} frame={{ height: MORE, maxWidth: "infinity" }}><Line />
-      <HStack spacing={5} frame={{ height: MORE - 1, maxWidth: "infinity" }} background={P.bg}><Text font={12} fontWeight="medium" foregroundStyle={P.mut}>{last ? "Back to top" : `${left} more`}</Text><Image systemName={last ? "chevron.up" : "chevron.down"} font={9} foregroundStyle={P.mut} /></HStack>
-    </VStack></Button> : null}
+    {turns ? <Line /> : null}
+    {turns ? <HStack spacing={0} frame={{ height: MORE - 1, maxWidth: "infinity" }}>
+      {ps.length > 2 ? <Turn w={62} to={i ? i - 1 : null} k={key}><Image systemName="chevron.left" font={9} foregroundStyle={P.mut} /><Text font={12} fontWeight="medium" foregroundStyle={P.mut}>Back</Text></Turn> : null}
+      <Turn to={last ? 0 : i + 1} k={key}><Text font={12} fontWeight="medium" foregroundStyle={P.mut}>{last ? "To the top" : `${left} more`}</Text><Image systemName={last ? "chevron.up" : "chevron.down"} font={9} foregroundStyle={P.mut} /></Turn>
+      {ps.length > 2 ? <Spacer frame={{ width: 62 }} /> : null}
+    </HStack> : null}
   </VStack>
 }
 

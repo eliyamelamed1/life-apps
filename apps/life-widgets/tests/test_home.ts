@@ -43,6 +43,8 @@ for (const a of [0, 1, 3, 12]) for (const b of [0, 1, 6, 20]) for (const c of [0
   if (ids.length !== a + b + c || new Set(ids).size !== ids.length || ps.some(p => p.length > per)) bad++
 }
 eq(bad, 0, "H4 pages lose or repeat nothing (256 mixes)")
+{ const x = { evs: many(6, i => e(T, `1${i}:00`, "e" + i)), rows: [...many(8, () => t("2027-03-10")), ...many(8, () => t(T))] }, ps = H.pages(x, T, 4).map(p => p.map(y => y.e ? "e" : H.isLate(y.t!) ? "L" : "t").join(""))
+  eq(ps, ["Leet", "eeee", "LLLL", "LLLt", "tttt", "tt"], "H4 one tap shows the day's other events, then overdue, then tasks") }
 eq(H.share(4, 6, 3, 1), [2, 1, 1], "H4 a full day still shows events, late and today's task")
 // H5 the month: 5 or 6 weeks, Sunday first, every day once
 for (const [off, w] of [[0, 5], [2, 6], [-1, 5], [-13, 4]] as const) { const g = H.monthGrid(off), all = g.weeks.flat().filter(Boolean); ok(g.weeks.length === w && all.length === g.days && all.every((k, i) => k === `${g.first.slice(0, 8)}${String(i + 1).padStart(2, "0")}`), `H5 ${g.title}: ${g.weeks.length} weeks, ${all.length} days`) }
