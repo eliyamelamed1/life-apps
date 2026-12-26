@@ -1,6 +1,6 @@
 // Home-screen widget. Parameter "home" or "calendar" = the dashboard's Home (large; smaller sizes show the week or the next event), "styler" = Styler outfit picker, anything else = Tasks widget.
 import { Widget, Script, VStack, HStack, Text, Spacer, Button, Link, Image, Circle, RoundedRectangle } from "scripting"
-import { C, TOPICS, Row, Ev, loadTasks, loadEvents, evWarn, tasksFrom, getUI, getOv, setOv, mergeTicks, todayKey, addDays, dayLabel, shortDate, headDate, ymd, doneToday, donePage, doneUntil } from "./lib"
+import { C, TOPICS, Row, Ev, loadTasks, loadEvents, evWarn, tasksFrom, getUI, getOv, setOv, mergeTicks, todayKey, addDays, wide, dayLabel, shortDate, headDate, ymd, doneToday, donePage, doneUntil } from "./lib"
 import { ToggleTask, Stay, SetTab, Page, CalDay } from "./app_intents"
 import { HomeWidget, HOME_BG } from "./home_widget"
 import { monthGrid, marksOn, lateDays, pick } from "./home_lib"
@@ -26,11 +26,11 @@ function Header({ title, right }: { title: string; right?: any }) {
 function TaskRow({ t }: { t: Row }) {
   const late = lateDays(t)
   const meta = late ? `${late}d` : t.tm ?? (t.due && t.due > T ? dayLabel(t.due) : "")
-  return <HStack spacing={0} frame={{ height: 21, maxWidth: "infinity" }} {...pill(C.row)}>
+  return <HStack spacing={0} frame={wide(21)} {...pill(C.row)}>
     <Button buttonStyle="plain" intent={ToggleTask({ id: t.id, done: !t.done, t })}>
       <HStack padding={{ leading: 6 }} frame={{ width: 34, height: 21, alignment: "leading" }} background={C.row}><Image systemName={t.done ? "checkmark.square.fill" : "square"} font={13} foregroundStyle={t.done ? C.today : C.dim} /></HStack>
     </Button>
-    <Button buttonStyle="plain" intent={Stay({ id: t.id })}><HStack spacing={7} padding={{ trailing: 6 }} frame={{ height: 21, maxWidth: "infinity" }} background={C.row}>
+    <Button buttonStyle="plain" intent={Stay({ id: t.id })}><HStack spacing={7} padding={{ trailing: 6 }} frame={wide(21)} background={C.row}>
       <Text font={12} lineLimit={1} foregroundStyle={t.done ? C.dim : C.text} strikethrough={t.done ? C.dim : undefined}>{t.n}</Text>
       <Spacer />
       {meta && !t.done ? <Text font={10} foregroundStyle={late ? C.over : C.dim}>{meta}</Text> : null}
@@ -51,7 +51,7 @@ const addURL = (day?: string) => Script.createRunURLScheme(Script.name, day && d
 function AddBar({ page, pages, pkey }: { page: number; pages: number; pkey: string }) {
   return <HStack spacing={5} frame={{ height: 28 }}>
     <Link url={addURL()}>
-      <HStack padding={{ horizontal: 9 }} frame={{ height: 28, maxWidth: "infinity" }} background="#1a1a1a" clipShape={{ type: "rect", cornerRadius: 8 }}>
+      <HStack padding={{ horizontal: 9 }} frame={wide(28)} background="#1a1a1a" clipShape={{ type: "rect", cornerRadius: 8 }}>
         <Text font={12} foregroundStyle={C.dim}>＋ Add a task…</Text><Spacer />
       </HStack>
     </Link>
@@ -88,7 +88,7 @@ async function TasksWidget() {
       <HStack alignment="lastTextBaseline" spacing={4}><Text font={28} fontWeight="bold" foregroundStyle={C.text}>{String(left)}</Text><Text font={11} foregroundStyle={C.dim}>left today</Text></HStack>
       {L.slice(0, 2).map(t => <TaskRow t={t} />)}
       <Spacer />
-      <Link url={addURL()}><Text font={11} foregroundStyle={C.dim} padding={{ horizontal: 8 }} frame={{ height: 22, maxWidth: "infinity", alignment: "leading" }} background="#1a1a1a" clipShape={{ type: "rect", cornerRadius: 7 }}>＋ Add</Text></Link>
+      <Link url={addURL()}><Text font={11} foregroundStyle={C.dim} padding={{ horizontal: 8 }} frame={wide(22, "leading")} background="#1a1a1a" clipShape={{ type: "rect", cornerRadius: 7 }}>＋ Add</Text></Link>
     </VStack>
   }
   const per = large ? Math.max(6, Math.floor((H - 20 - 30 - 3 * 16) / 23)) : 3, key = fam + tab, pages = Math.max(1, Math.ceil(L.length / per)), page = Math.min(ui.page[key] ?? 0, pages - 1)
@@ -119,7 +119,7 @@ const ErrLine = ({ err, lines = 2 }: { err?: string; lines?: number }) => err ? 
 
 // ---------------- CALENDAR (month/week + selected day's items) ----------------
 function EvRow({ e, meta }: { e: Ev; meta?: string }) {
-  return <HStack spacing={7} padding={{ horizontal: 6 }} frame={{ height: 21, maxWidth: "infinity" }} {...pill(C.row)}>
+  return <HStack spacing={7} padding={{ horizontal: 6 }} frame={wide(21)} {...pill(C.row)}>
     <Text font={11} foregroundStyle={e.hol ? C.holDot : C.ev}>{e.ic}</Text>
     <Text font={12} lineLimit={1} foregroundStyle={e.hol ? C.hol : C.evT} italic={e.hol}>{e.title}</Text>
     <Spacer /><Text font={10} foregroundStyle={C.dim}>{meta ?? e.tm}</Text>
@@ -130,7 +130,7 @@ function CalAdd({ sel: picked }: { sel: string }) {
   const sel = picked < T ? T : picked // a new task never starts out overdue
   const lbl = sel === T ? "＋ Add a task…" : `＋ Add to ${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][new Date(sel + "T12:00:00").getDay()]}, ${shortDate(sel)}…`
   return <Link url={addURL(sel)}>
-    <HStack padding={{ horizontal: 9 }} frame={{ height: 28, maxWidth: "infinity" }} background="#1a1a1a" clipShape={{ type: "rect", cornerRadius: 8 }}>
+    <HStack padding={{ horizontal: 9 }} frame={wide(28)} background="#1a1a1a" clipShape={{ type: "rect", cornerRadius: 8 }}>
       <Text font={12} foregroundStyle={C.dim}>{lbl}</Text><Spacer /><Text font={10} foregroundStyle="#5d5d5d">{sel === T ? "Today" : shortDate(sel)}</Text>
     </HStack>
   </Link>

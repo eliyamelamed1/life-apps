@@ -47,13 +47,14 @@ export function share(n: number, ev: number, late: number, today: number): [numb
   return [e, l, t]
 }
 export const ROW = 26, MORE = 23, HEADER = 18, TALL = 24 // heights: an item, the last line, a group's header, and a header on a tall widget
+export const rowH = (room: number, n: number) => Math.min(32, Math.floor(room * 3 / Math.max(1, n)) / 3) // the rows share the whole space, in steps of a third of a point (one pixel)
 // One day's list as pages of whole rows. foot = the last line is there anyway (Done today), hh = a header's height, h = the first page's row height.
 // Closed groups keep their header on the first page and give their rows to the groups below them only: a header never moves when it is tapped, so a second tap can't land on a task's box.
 export function layout(d: Data, k: string, room: number, foot = false, fold: Fold = {}, hh = HEADER): { pages: Entry[][]; h: number } {
   const hs = heads(d, k), gs = groupsOn(d, k), shut = (g: Group) => hs.has(g) && !!fold[g], free = room - hs.size * hh, len = (g: Group) => gs.find(x => x.g === g)?.items.length ?? 0
   const all = gs.reduce((a, x) => a + x.items.length, 0)
   // rows get a little lower before the last line pushes one of them to the next page
-  const fits = all * ROW <= free && (!foot || all * 22 <= free - MORE), cap = fits ? all : Math.max(1, Math.floor((free - MORE) / ROW)), h = Math.min(32, Math.floor((free - (foot || !fits ? MORE : 0)) / Math.max(1, cap)))
+  const fits = all * ROW <= free && (!foot || all * 22 <= free - MORE), cap = fits ? all : Math.max(1, Math.floor((free - MORE) / ROW)), h = rowH(free - (foot || !fits ? MORE : 0), cap)
   const order: Group[] = ["ev", "late", "tasks"], cuts = (closed: Group[]): Record<Group, number> => {
     if (!closed.length) { const [ev, late, tasks] = share(cap, len("ev"), len("late"), len("tasks")); return { ev, late, tasks } }
     const x = closed[closed.length - 1], out = cuts(closed.slice(0, -1)), at = order.indexOf(x), below = order.slice(at + 1); out[x] = 0
@@ -76,18 +77,18 @@ export function monthGrid(offset: number) {
   const weeks: (string | null)[][] = []; for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7))
   return { weeks, first, days: dim, title: `${MF[b.getMonth()]} ${b.getFullYear()}` }
 }
-// How many event lines (0 to 2) each week gets, and its height. Weeks that are over show dates only.
-// When that leaves less than `need` for the list, the weeks farthest from the picked day give up a line first.
-export const WEEK_H = [23, 33, 47], OVER_H = 19, CALM_H = 27 // CALM_H: a month with no events at all has room for taller squares
-export function weekPlan(weeks: (string | null)[][], evs: Ev[], sel: string, space: number, need: number) {
-  const T = todayKey(), thisMonth = weeks.some(w => w.includes(T))
-  const over = weeks.map(w => thisMonth && (w.filter(Boolean).pop() as string) < T)
-  const lines = weeks.map((w, i) => over[i] ? 0 : Math.min(2, Math.max(...w.map(k => k ? evsOn(evs, k).length : 0))))
-  const calm = !thisMonth && lines.every(n => !n)
-  const h = () => weeks.map((_, i) => calm ? CALM_H : over[i] ? OVER_H : WEEK_H[lines[i]]), sum = () => h().reduce((a, b) => a + b, 0)
+// How many event lines (0 to 2) each week gets, and its height. A day that is over keeps its names, like any other.
+// When the whole list (`all`) doesn't fit, weeks go down to one line ("name +1"), the farthest from the picked day first.
+// Only a short widget (`dots`) may go further, until `min` is left: such a week shows a small bar on its days with events, never nothing.
+export const WEEK_H = [23, 33, 47], CALM_H = 27 // CALM_H: a month with no events at all has room for taller squares
+export function weekPlan(weeks: (string | null)[][], evs: Ev[], sel: string, space: number, all: number, min: number, dots: boolean) {
+  const lines = weeks.map(w => Math.min(2, Math.max(...w.map(k => k ? evsOn(evs, k).length : 0))))
+  const calm = !weeks.some(w => w.includes(todayKey())) && lines.every(n => !n)
+  const h = () => lines.map(n => calm ? CALM_H : WEEK_H[n]), sum = () => h().reduce((a, b) => a + b, 0)
   const mine = Math.max(0, weeks.findIndex(w => w.includes(sel))), far = weeks.map((_, i) => i).sort((a, b) => Math.abs(b - mine) - Math.abs(a - mine))
-  for (const to of [1, 0]) for (const i of far) if (space - sum() < need && lines[i] > to && !(i === mine && to === 0)) lines[i] = to
-  return { over, lines, hs: h(), used: sum() }
+  for (const i of far) if (space - sum() < all && lines[i] > 1) lines[i] = 1
+  if (dots) for (const i of far) if (space - sum() < min && lines[i] && i !== mine) lines[i] = 0
+  return { lines, hs: h(), used: sum() }
 }
 export const isHe = (s: string) => /[\u0590-\u05FF]/.test(s.match(/\p{L}/u)?.[0] ?? "")
 
@@ -106,3 +107,13 @@ export function shortTitle(s: string, tiny = false): string {
 }
 // An emoji before a name would push the text off the shared left line
 export const plain = (s: string) => s.replace(/^[\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}\uFE0F\u200D\s]+/u, "") || s
+// As much of a name as fits a chip, in whole letters. "…" would take the room of two letters in a chip of five.
+// Widths in ems, measured on an iPhone at this size; where the guess is short, the system still adds its own "…".
+const EM: [RegExp, number][] = [[/[iIl.,:;'!|\s\-()/יוןז׳']/, .3], [/[frtj]/, .38], [/[mwMW@%]/, .87], [/[A-Z]/, .7], [/[\u0590-\u05FF]/, .58]]
+export const emWidth = (s: string) => [...s].reduce((a, c) => a + (EM.find(([r]) => r.test(c))?.[1] ?? .58), 0)
+export function fit(s: string, width: number, font: number): string {
+  if (emWidth(s) * font <= width) return s
+  let out = ""; for (const c of s) { if (emWidth(out + c) * font > width) break; out += c }
+  if (!/\s/.test(s[out.length] ?? " ")) out = out.replace(/\s\S{1,2}$/u, "") // one or two letters of the next word say nothing
+  return out.replace(/[\s\-–:·,.(<]+$/, "") || s
+}

@@ -44,7 +44,7 @@ const FOLDS = [{}, { ev: 1 }, { late: 1 }, { tasks: 1 }, { ev: 1, late: 1 }, { e
 for (const a of [0, 1, 2, 3, 12]) for (const b of [0, 1, 5, 7, 20]) for (const c of [0, 1, 5, 40]) for (const [room, hh] of [[138, 18], [163, 18], [190, 18], [367, 24], [391, 24]]) for (const foot of [false, true]) for (const fold of FOLDS) {
   mixes++; const x = mix(a, b, c), { pages: ps, h } = H.layout(x, T, room, foot, fold, hh), hs = H.heads(x, T), items = ps.flat().filter(y => !y.head), ids = items.map(y => y.t?.id ?? y.e), shut = (g: any) => hs.has(g) && fold[g]
   const want = (shut("ev") ? 0 : a) + (shut("late") ? 0 : b) + (shut("tasks") ? 0 : c), high = (p: any[], r: number) => p.reduce((s, y) => s + (y.head ? hh : r), 0) + (ps.length > 1 || foot ? H.MORE : 0)
-  if (ids.length !== want || new Set(ids).size !== want || high(ps[0], h) > room || h < 22 || ps.slice(1).some(p => high(p, H.ROW) > room || !p.some(y => !y.head)) || c && !shut("tasks") && !ps[0].some(y => y.t && !H.isLate(y.t)) || [...hs].some(g => !ps[0].some(y => y.head === g))) bad++
+  if (ids.length !== want || new Set(ids).size !== want || high(ps[0], h) > room + .01 || h < 22 || ps.slice(1).some(p => high(p, H.ROW) > room || !p.some(y => !y.head)) || c && !shut("tasks") && !ps[0].some(y => y.t && !H.isLate(y.t)) || [...hs].some(g => !ps[0].some(y => y.head === g))) bad++
   const y = (l: any, g: any) => { let at = 0; for (const z of l.pages[0]) { if (z.head === g) return at; at += z.head ? hh : l.h } }
   for (const g of hs) { const f2 = { ...fold }; if (f2[g]) delete f2[g]; else f2[g] = 1; if (y({ pages: ps, h }, g) !== y(H.layout(x, T, room, foot, f2, hh), g)) moved++ }
 }
@@ -61,16 +61,39 @@ eq(H.share(4, 6, 3, 1), [2, 1, 1], "H4 a full day still shows events, late and t
 eq(H.share(4, 1, 5, 5), [1, 1, 2], "H4 today's tasks get at least as many rows as the overdue ones")
 // H5 the month: 5 or 6 weeks, Sunday first, every day once
 for (const [off, w] of [[0, 5], [2, 6], [-1, 5], [-13, 4]] as const) { const g = H.monthGrid(off), all = g.weeks.flat().filter(Boolean); ok(g.weeks.length === w && all.length === g.days && all.every((k, i) => k === `${g.first.slice(0, 8)}${String(i + 1).padStart(2, "0")}`), `H5 ${g.title}: ${g.weeks.length} weeks, ${all.length} days`) }
-// H6 space: weeks that are over show dates only; the list always gets what it needs, in any month, on any day, however busy
-const SPACE = 342 - 48 - 8, full = (g: any) => g.weeks.flat().filter(Boolean).flatMap((k: string) => many(3, i => e(k, "10:00", "e" + i)))
-let low = 999
+// H6 space: a day with events always shows them, also when it is over: a name in every week on a tall widget, at least a bar on a short one; the list always gets what it needs
+const SHORT = 366 - 24 - 48 - 8, LONG = 566 - 24 - 48 - 8, full = (g: any, n = 3) => g.weeks.flat().filter(Boolean).flatMap((k: string) => many(n, i => e(k, "10:00", "e" + i)))
+let low = 999, tall = 999, bare = 0
 for (const now of ["2027-03-01", "2027-03-19", "2027-03-31", "2027-05-01", "2027-05-31", "2028-02-29"]) { NOW = now + "T12:00:00+02:00"
-  for (const off of [-1, 0, 1, 2]) { const g = H.monthGrid(off), sel = off ? g.first : now, p = H.weekPlan(g.weeks, full(g), sel, SPACE, 102); low = Math.min(low, SPACE - p.used)
+  for (const off of [-1, 0, 1, 2]) { const g = H.monthGrid(off), sel = off ? g.first : now, p = H.weekPlan(g.weeks, full(g), sel, SHORT, 999, 102, true), q = H.weekPlan(g.weeks, full(g), sel, LONG, 999, 150, false)
+    low = Math.min(low, SHORT - p.used); tall = Math.min(tall, LONG - q.used); if (q.lines.some(n => n !== 1)) bare++
     if (p.lines[g.weeks.findIndex(w => w.includes(sel))] < 1) bad++ } }
-ok(low >= 102, `H6 busiest months leave ${low} pt for the list (102 needed)`); eq(bad, 0, "H6 the picked day's week keeps its event line")
+ok(low >= 102, `H6 busiest months leave ${low} pt for the list on a short widget (102 needed)`); eq(bad, 0, "H6 the picked day's week keeps its event line")
+ok(tall >= 270, `H6 a tall widget leaves ${tall} pt for the list, with a name in every week`); eq(bare, 0, "H6 tall: no week without names, whatever the list needs")
 NOW = "2027-03-19T12:00:00+02:00"
-const g = H.monthGrid(0), calm = H.weekPlan(g.weeks, [e(day, "10:00", "a"), e("2027-03-02", "10:00", "old")], T, SPACE, 26)
-eq([calm.over, calm.lines], [[true, true, false, false, false], [0, 0, 0, 1, 0]], "H6 calm month")
+{ const g = H.monthGrid(0), one = [e("2027-03-02", "10:00", "old"), e("2027-03-10", "10:00", "a"), e("2027-03-10", "11:00", "b"), e(day, "10:00", "c")], L = (all: number, off = 0) => H.weekPlan(H.monthGrid(off).weeks, one, off ? H.monthGrid(off).first : T, LONG, all, 150, false).lines
+  eq([L(100), L(400)], [[1, 2, 0, 1, 0], [1, 1, 0, 1, 0]], "H6 days that passed keep their names; the second line gives way to a long list")
+  NOW = "2027-04-05T12:00:00+03:00"; eq(L(400, -1), [1, 1, 0, 1, 0], "H6 the same in a month that is over"); NOW = "2027-03-19T12:00:00+02:00"
+  const s = readFileSync(new URL("../home_widget.tsx", import.meta.url), "utf8"); ok(/\{!evLines && evsOn\(d\.evs, k\)\.length \? <RoundedRectangle/.test(s) && !/\bover\b/.test(s.split("function Square")[1].split("function HomeWidget")[0]), "H6 a week without lines puts a bar on its days with events, past or not") }
+eq([H.rowH(250, 10), H.rowH(300, 2)], [25, 32], "H6 rows share the whole space")
+// H16 names in a chip: whole letters, no "…", no stub of one or two letters, and never empty
+eq(["Picnic", "Acme Security", "Northwind", "Go Fun Day", "לשתול עץ חדש", "שיעור שחייה", "WWWWWWWWW"].map(s => H.fit(s, 36.4, 9.5)), ["Picnic", "Acme", "Northwi", "Go Fun", "לשתול", "שיעור", "WWWW"], "H16 cut names")
+ok(many(400, i => "Aibל wד".repeat(3).slice(i % 9, i % 9 + 1 + i % 12)).every(s => { const f = H.fit(s, 24, 9.5); return f.length > 0 && s.startsWith(f) }), "H16 always a start of the name")
+// H17 on the phone Scripting drops maxWidth and alignment when the same frame has a width or a height
+for (const f of ["home_widget.tsx", "widget.tsx", "styler_widget.tsx"]) ok(!(readFileSync(new URL("../" + f, import.meta.url), "utf8").match(/\{[^{}]*maxWidth[^{}]*\}/g) ?? []).some(x => /\b(width|height):/.test(x)), "H17 " + f + ": no frame mixes a fixed size with maxWidth")
+// H18 where events come from: a finished event stays on a day that passed (not on today or later); archived ones stay out; an event of several days shows on each
+{ const L: any = await import("../lib.ts"), f0 = (globalThis as any).fetch, c0 = (globalThis as any).CalendarEvent, k0 = (globalThis as any).Keychain, asked: any[] = []; store.tasksDs = "ds"
+  const row = (id: string, start: string, o: any = {}) => ({ id, properties: { "Task name": { title: [{ plain_text: id }] }, Due: { date: { start, end: o.end ?? null } }, Type: { select: { name: o.type ?? "Event" } }, Status: { status: { name: o.st ?? "Not started" } }, Done: { checkbox: !!o.done }, "Event ID": { rich_text: o.eid ? [{ plain_text: o.eid }] : [] } } })
+  const rows = [row("movie", "2027-03-09T09:30:00+02:00", { st: "Done", done: true, type: "Task" }), row("done call", "2027-03-10", { st: "Done", done: true }), row("done today", "2027-03-19", { st: "Done", done: true }), row("open today", "2027-03-19"), row("camp", "2027-03-22", { end: "2027-03-24" }), row("Trip", "2027-03-02", { eid: "trip1", st: "Done", done: true }), row("a done task", "2027-03-11", { st: "Done", done: true, type: "Task" })]
+  const ics = ["BEGIN:VCALENDAR", "BEGIN:VEVENT", "DTSTART;VALUE=DATE:20270302", "DTEND;VALUE=DATE:20270306", "SUMMARY:Trip", "UID:trip1@google.com", "END:VEVENT", "BEGIN:VEVENT", "DTSTART;VALUE=DATE:20270225", "DTEND;VALUE=DATE:20270302", "SUMMARY:Ski", "UID:ski@google.com", "END:VEVENT", "BEGIN:VEVENT", "DTSTART:20270312T200000Z", "DTEND:20270313T010000Z", "SUMMARY:Party", "UID:p@google.com", "END:VEVENT", "END:VCALENDAR", ""].join("\r\n")
+  ;(globalThis as any).Keychain = { get: (k: string) => k === "gcal_ics" ? "https://x/ics" : "x" }
+  ;(globalThis as any).fetch = async (u: string, o: any) => u.endsWith("ics") ? { ok: true, text: async () => ics } : (asked.push(o.body), { ok: true, json: async () => ({ results: rows, has_more: false }) })
+  ;(globalThis as any).CalendarEvent = { getAll: async () => [{ title: "Trip", startDate: new Date("2027-03-02T00:00:00+02:00"), endDate: new Date("2027-03-05T23:59:59+02:00"), isAllDay: true, calendar: { title: "Home" } }, { title: "Fair", startDate: new Date("2027-03-15T10:00:00+02:00"), endDate: new Date("2027-03-16T12:00:00+02:00"), isAllDay: false, calendar: { title: "Home" } }] }
+  const l = await L.loadEvents("2027-03-01", 45, true), days = (n: string) => l.filter((x: any) => x.title === n).map((x: any) => x.day.slice(8) + (x.tm ? " " + x.tm : ""))
+  eq(["movie", "done call", "done today", "open today", "a done task"].map(days), [["09 09:30"], ["10"], [], ["19"], []], "H18 finished events stay on days that passed only")
+  eq(["Trip", "Ski", "camp", "Fair", "Party"].map(days), [["02", "03", "04", "05"], ["01"], ["22", "23", "24"], ["15 10:00", "16"], ["12 22:00"]], "H18 several days: each one once, also from three calendars, or from last month; past midnight is still one day")
+  ok(!asked[0].includes("Archived") && asked[0].includes('"equals":"Done"'), "H18 archived rows are not asked for")
+  ;(globalThis as any).fetch = f0; (globalThis as any).CalendarEvent = c0; (globalThis as any).Keychain = k0; for (const k of Object.keys(store)) delete store[k] }
 // H7 names
 eq(["Your phone interview with Acme Security", "Architecture Interview @ Northwind", "🪴 Water the plants", "Ticket: Dev Day"].map(s => H.plain(H.shortTitle(s, true))), ["Acme Security", "Northwind", "Water the plants", "Dev Day"], "H7 short names")
 eq(H.shortTitle("Your phone interview with Acme"), "Acme · phone interview", "H7 list name")

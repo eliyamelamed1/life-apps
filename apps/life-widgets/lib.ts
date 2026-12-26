@@ -111,6 +111,8 @@ export const keepCache = () => {
   if (Storage.get("tasks") && Storage.get("tasksAt")) Storage.set("tasksAt", Date.now())
   const c = Storage.get<Record<string, any>>("evc"); if (c) { for (const k in c) c[k].at = Date.now(); Storage.set("evc", c) }
 }
+// A fixed height over the full width. Scripting takes either width/height or min/max in one frame: with both it drops the width and the alignment.
+export const wide = (h: number, alignment: string = "center"): any => ({ minHeight: h, maxHeight: h, maxWidth: "infinity", alignment })
 export const halfCache = () => { if (Storage.get("tasksAt")) Storage.set("tasksAt", Date.now() - FRESH + 20e3) }
 export const clearCache = () => { Storage.remove("tasksAt"); Storage.remove("evc") }
 const later = (a: string, b: string) => a > b ? a : b
@@ -222,7 +224,12 @@ async function source(k: string, range: string, read: () => Promise<Ev[]>): Prom
   catch (e) { const old = kept(k); return { list: old[range] ?? Object.values(old).flat(), failed: true } }
 }
 const kept = (k: string): Record<string, Ev[]> => { const v = Storage.get<any>("evSrc_" + k); return Array.isArray(v) ? { "": v } : v ?? {} }
-// Open Notion rows that are events (see isEvPage). Holiday copies (ids like 20261225_… / holiday-…) are skipped.
+// An event of several days shows on each of them; the days after the first have no time. until = its last day. One that only runs past midnight stays on its own day.
+const spread = (e: Ev, until: string): Ev[] => { const out = [e]
+  for (let i = 1, k = addDays(e.day, 1); k <= until && i < 60; i++, k = addDays(k, 1)) out.push({ ...e, day: k, tm: "", eid: e.eid ? `${e.eid}+${i}` : e.eid })
+  return out }
+const lastDay = (s: Date, e: Date, allDay: boolean) => { const last = new Date(e.getTime() - 1); return e > s && (allDay || e.getTime() - s.getTime() >= 864e5) ? ymd(last) : ymd(s) } // an end at midnight belongs to the day before
+// Notion rows that are events (see isEvPage). Holiday copies (ids like 20261225_… / holiday-…) are skipped.
 export function notionToEv(p: any): Ev | null {
   const due: string | null = prop(p, "Due")?.date?.start ?? null, eid: string = (prop(p, "Event ID")?.rich_text ?? []).map((x: any) => x.plain_text).join("")
   if (!due || !isEvPage(p) || /^(\d{8}_|holiday-)/.test(eid)) return null
@@ -234,29 +241,31 @@ async function readNotion(from: string, to: string): Promise<Ev[]> {
   const out: Ev[] = []; let cursor: string | undefined
   do {
     const res: any = await notion(`data_sources/${await tasksDs()}/query`, "POST", { page_size: 100, start_cursor: cursor,
-      filter: { and: [{ property: "Done", checkbox: { equals: false } }, OPEN, { property: "Due", date: { on_or_after: addDays(from, -1) } }, { property: "Due", date: { on_or_before: to } }] } })
-    for (const p of res.results) { const e = notionToEv(p); if (e) out.push(e) }
+      filter: { and: [{ property: "Due", date: { on_or_after: addDays(from, -1) } }, { property: "Due", date: { on_or_before: to } }, { or: [...OPEN.or, { property: "Status", status: { equals: "Done" } }] }] } })
+    for (const p of res.results) { const e = notionToEv(p), end: string | null = prop(p, "Due")?.date?.end ?? null
+      if (!e || (e.day >= todayKey() && (prop(p, "Done")?.checkbox || prop(p, "Status")?.status?.name === "Done"))) continue // a finished event stays on the days that passed, as in any calendar
+      out.push(...spread(e, end && !e.tm ? end.slice(0, 10) : end ? lastDay(new Date(prop(p, "Due").date.start), new Date(end), false) : e.day)) }
     cursor = res.has_more ? res.next_cursor : undefined
   } while (cursor && out.length < 300)
   return out
 }
 // iCal: one-off events (and moved single instances). Repeating events still come from the iPhone Calendar.
 // The secret address returns all history (can be MBs): one pass over the text, no whole-file copies, only the fields we use.
-const ICS_KEYS = new Set(["DTSTART", "SUMMARY", "UID", "RRULE", "STATUS", "RECURRENCE-ID"])
+const ICS_KEYS = new Set(["DTSTART", "DTEND", "SUMMARY", "UID", "RRULE", "STATUS", "RECURRENCE-ID"])
+const ICS_TIME = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z?))?$/
 export function parseICS(txt: string, from: string, to: string): Ev[] {
   const out: Ev[] = []
   let cur: Record<string, string> | null = null, inner = 0 // inner: depth of blocks inside the event (VALARM …), skipped
   const unesc = (s: string) => s.replace(/\\n/gi, " ").replace(/\\([,;\\])/g, "$1")
   const icsTime = (v: string) => (v.match(/(\d{8}(T\d{6}Z?)?)$/) ?? [])[1] ?? ""
   const end = (c: Record<string, string>) => {
-    const dv = c.DTSTART ?? "", m = dv.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z?))?$/)
+    const m = (c.DTSTART ?? "").match(ICS_TIME)
     if (!m || c.RRULE || (c.STATUS ?? "").toUpperCase() === "CANCELLED") return
-    let day = "", tm = ""
-    if (!m[4]) day = `${m[1]}-${m[2]}-${m[3]}`
-    else { const d = m[7] ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5])) : new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); day = ymd(d); tm = hm(d) } // TZID times: read as phone time
-    if (day < from || day >= to) return
+    const when = (m: RegExpMatchArray) => m[7] ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5])) : new Date(+m[1], +m[2] - 1, +m[3], +(m[4] ?? 0), +(m[5] ?? 0)) // TZID times: read as phone time
+    const e = (c.DTEND ?? "").match(ICS_TIME), s = when(m), day = ymd(s), tm = m[4] ? hm(s) : "", until = e ? lastDay(s, when(e), !m[4]) : day
+    if (day >= to || until < from) return
     const title = unesc(c.SUMMARY ?? "") || "(event)", uid = (c.UID ?? "").replace(/@google\.com$/, ""), rid = c["RECURRENCE-ID"]
-    out.push({ day, title, tm, hol: false, ic: evIcon(title, false), eid: rid ? uid + "_" + rid : uid, src: "google" })
+    out.push(...spread({ day, title, tm, hol: false, ic: evIcon(title, false), eid: rid ? uid + "_" + rid : uid, src: "google" }, until).filter(x => x.day >= from && x.day < to))
   }
   const take = (ln: string) => {
     if (ln === "BEGIN:VEVENT") { cur = {}; inner = 0; return }
@@ -267,7 +276,7 @@ export function parseICS(txt: string, from: string, to: string): Ev[] {
     if (inner) return
     const i = ln.indexOf(":"); if (i <= 0) return
     const name = ln.slice(0, i), key = name.split(";")[0]
-    if (ICS_KEYS.has(key)) cur[key] = key === "DTSTART" || key === "RECURRENCE-ID" ? icsTime(ln.slice(i + 1)) : ln.slice(i + 1)
+    if (ICS_KEYS.has(key)) cur[key] = key === "DTSTART" || key === "DTEND" || key === "RECURRENCE-ID" ? icsTime(ln.slice(i + 1)) : ln.slice(i + 1)
   }
   let pos = 0, line = ""
   while (pos < txt.length) {
@@ -298,7 +307,7 @@ async function readPhone(s: Date, e: Date): Promise<Ev[]> {
   const list = await CalendarEvent.getAll(s, e), out: Ev[] = []
   for (const x of list) {
     const hol = !!x.isAllDay && HOLCAL.test(x.calendar?.title ?? ""), d = new Date(x.startDate)
-    out.push({ day: ymd(d), title: x.title, tm: x.isAllDay ? "" : hm(d), hol, ic: evIcon(x.title, hol), src: "phone" })
+    out.push(...spread({ day: ymd(d), title: x.title, tm: x.isAllDay ? "" : hm(d), hol, ic: evIcon(x.title, hol), src: "phone" }, x.endDate ? lastDay(d, new Date(x.endDate), !!x.isAllDay) : ymd(d)))
   }
   return out
 }
@@ -328,7 +337,7 @@ export function mergeEvents(groups: Ev[][]): Ev[] {
 }
 // "" when all fine; else a short line with the oldest good time
 export const evWarn = () => Storage.get<string>("evWarn") ?? ""
-const EV_RULE = 2 // raise it when what counts as an event changes: the merged list is then made again at once
+const EV_RULE = 3 // raise it when what counts as an event changes: the merged list is then made again at once
 export async function loadEvents(from: string, days: number, force = false): Promise<Ev[]> {
   if (Storage.get<number>("evRule") !== EV_RULE) { Storage.remove("evc"); Storage.set("evRule", EV_RULE) }
   const key = from + "|" + days; let evc = Storage.get<Record<string, Src>>("evc") ?? {}
