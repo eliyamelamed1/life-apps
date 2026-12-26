@@ -3,7 +3,7 @@ import { Widget, Script, VStack, HStack, Text, Spacer, Button, Link, Image, Circ
 import { C, TOPICS, Row, Ev, loadTasks, loadEvents, evWarn, tasksFrom, getUI, getOv, setOv, mergeTicks, todayKey, addDays, dayLabel, shortDate, headDate, ymd } from "./lib"
 import { ToggleTask, SetTab, Page, CalDay, CalMonth, Refresh } from "./app_intents"
 import { HomeWidget, HOME_BG } from "./home_widget"
-import { monthGrid } from "./home_lib"
+import { monthGrid, marksOn, lateDays } from "./home_lib"
 import { StylerWidget, STYLER_BG } from "./styler_widget"
 
 const fam = Widget.family, small = fam === "systemSmall", large = !small && fam !== "systemMedium" // large, extra-large, any tall size
@@ -24,11 +24,11 @@ function Header({ title, right }: { title: string; right?: any }) {
 
 // ---------------- TASKS ----------------
 function TaskRow({ t }: { t: Row }) {
-  const late = !!t.due && t.due < T
-  const meta = t.tm ?? (late ? shortDate(t.due!) : t.due && t.due > T ? dayLabel(t.due) : "")
+  const late = lateDays(t)
+  const meta = late ? (t.done ? "" : `${late}d`) : t.tm ?? (t.due && t.due > T ? dayLabel(t.due) : "")
   return <Button buttonStyle="plain" intent={ToggleTask({ id: t.id, done: !t.done, t })}>
     <HStack spacing={7} padding={{ horizontal: 6 }} frame={{ height: 21, maxWidth: "infinity" }} {...pill(C.row)}>
-      <Image systemName={t.done ? "checkmark.square.fill" : "square"} font={12} foregroundStyle={t.done ? C.today : late ? C.over : C.dim} />
+      <Image systemName={t.done ? "checkmark.square.fill" : "square"} font={12} foregroundStyle={t.done ? C.today : C.dim} />
       <Text font={12} lineLimit={1} foregroundStyle={t.done ? C.dim : C.text} strikethrough={t.done ? C.dim : undefined}>{t.n}</Text>
       <Spacer />
       {meta ? <Text font={10} foregroundStyle={late ? C.over : C.dim}>{meta}</Text> : null}
@@ -123,7 +123,8 @@ function EvRow({ e, meta }: { e: Ev; meta?: string }) {
   </HStack>
 }
 // Calendar add bar: adds to the picked day (today if none)
-function CalAdd({ sel }: { sel: string }) {
+function CalAdd({ sel: picked }: { sel: string }) {
+  const sel = picked < T ? T : picked // a new task never starts out overdue
   const lbl = sel === T ? "＋ Add a task…" : `＋ Add to ${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][new Date(sel + "T12:00:00").getDay()]}, ${shortDate(sel)}…`
   return <Link url={addURL(sel)}>
     <HStack padding={{ horizontal: 9 }} frame={{ height: 28, maxWidth: "infinity" }} background="#1a1a1a" clipShape={{ type: "rect", cornerRadius: 8 }}>
@@ -154,15 +155,14 @@ function dayList(evs: Ev[], rows: Row[], sel: string, n: number, heads: boolean)
 // Month cell (look A): date left + task count right, up to 2 event names; holiday = gold date only
 function MonthCell({ k, evs, rows, sel, h, w }: { k: string; evs: Ev[]; rows: Row[]; sel: string; h: number; w: number }) {
   const d = new Date(k + "T12:00:00"), ev = evs.filter(e => e.day === k && !e.hol), hol = evs.some(e => e.day === k && e.hol)
-  const n = rows.filter(t => !t.done && t.due === k).length, late = k < T, isT = k === T, isS = k === sel && !isT
+  const marks = marksOn(rows, k), late = k < T, isT = k === T, isS = k === sel && !isT
   const fit = Math.max(0, Math.min(2, Math.floor((h - 15) / 12))), shown = ev.slice(0, fit), more = ev.length - shown.length
   return <Button buttonStyle="plain" intent={CalDay({ which: "month", day: k })} frame={{ width: w, height: h }}>
     <VStack alignment="leading" spacing={1} padding={{ leading: 2, trailing: 2, top: 2 }} frame={{ width: w, height: h, alignment: "top" }} background={isS ? "#2a2a2a" : C.bg} clipShape={{ type: "rect", cornerRadius: 6 }}
       overlay={isT ? <RoundedRectangle cornerRadius={6} stroke={{ shapeStyle: "#2d5d96", strokeStyle: { lineWidth: 1 } }} /> : undefined}>
       <HStack spacing={0} frame={{ height: 13 }}>
-        <Text font={10.5} fontWeight={isT ? "bold" : "regular"} foregroundStyle={hol ? C.hol : isT ? "#ffffff" : late ? "#6f6f6f" : "#d4d4d4"}>{String(d.getDate())}</Text>
-        <Spacer />
-        {n ? <Text font={8} fontWeight="bold" foregroundStyle={late ? C.over : C.task} padding={{ horizontal: 3 }} background={late ? "#4a2e2c" : "#2b3646"} clipShape={{ type: "rect", cornerRadius: 5 }}>{String(n)}</Text> : null}
+        <Text font={10.5} fontWeight={isT ? "bold" : "regular"} foregroundStyle={hol ? C.hol : isT ? "#ffffff" : late ? "#6f6f6f" : "#d4d4d4"} frame={{ maxWidth: "infinity", alignment: "leading" }}>{String(d.getDate())}</Text>
+        <HStack spacing={marks.length > 1 ? 1 : 2}>{marks.map(m => <Text font={8} fontWeight="bold" lineLimit={1} foregroundStyle={m.red ? C.over : C.task} padding={{ horizontal: marks.some(x => x.n > 9) ? 1 : marks.length > 1 ? 2 : 3 }} background={m.red ? "#4a2e2c" : "#2b3646"} clipShape={{ type: "rect", cornerRadius: 5 }}>{m.n > 99 ? "99+" : String(m.n)}</Text>)}</HStack>
       </HStack>
       {shown.map(e => <HStack spacing={2} padding={{ trailing: 2 }} frame={{ height: 11, maxWidth: "infinity", alignment: "leading" }} background="#2f2b4a" clipShape={{ type: "rect", cornerRadius: 3 }}>
         <RoundedRectangle cornerRadius={1} fill={C.ev} frame={{ width: 2, height: 7 }} />
@@ -174,7 +174,7 @@ function MonthCell({ k, evs, rows, sel, h, w }: { k: string; evs: Ev[]; rows: Ro
 }
 function Cell({ k, evs, rows, sel, which, h, w }: { k: string; evs: Ev[]; rows: Row[]; sel: string; which: "month" | "week"; h: number; w: number }) {
   const d = new Date(k + "T12:00:00"), hasEv = evs.some(e => e.day === k && !e.hol), hol = evs.some(e => e.day === k && e.hol)
-  const tks = rows.filter(t => !t.done && t.due === k), tkCol = k < T ? C.over : C.task
+  const marks = marksOn(rows, k)
   const isT = k === T, isS = k === sel && !isT
   return <Button buttonStyle="plain" intent={CalDay({ which, day: k })} frame={{ width: w, height: h }}>
     <VStack spacing={2} frame={{ width: w, height: h }} background={isS ? "#2a2a2a" : C.bg} clipShape={{ type: "rect", cornerRadius: 6 }}
@@ -183,8 +183,8 @@ function Cell({ k, evs, rows, sel, which, h, w }: { k: string; evs: Ev[]; rows: 
       <Text font={10.5} fontWeight={isT ? "bold" : "regular"} foregroundStyle={hol ? C.hol : isT ? "#ffffff" : k < T ? "#6f6f6f" : "#d4d4d4"}>{String(d.getDate())}</Text>
       <HStack spacing={2} frame={{ height: 4 }}>
         {hasEv ? <Circle fill={C.ev} frame={{ width: 4, height: 4 }} /> : null}
-        {tks.length ? <Circle fill={tkCol} frame={{ width: 4, height: 4 }} /> : null}
-        {which === "week" && hol && !hasEv && !tks.length ? <Circle fill={C.holDot} frame={{ width: 4, height: 4 }} /> : null}
+        {marks.map(m => <Circle fill={m.red ? C.over : C.task} frame={{ width: 4, height: 4 }} />)}
+        {which === "week" && hol && !hasEv && !marks.length ? <Circle fill={C.holDot} frame={{ width: 4, height: 4 }} /> : null}
       </HStack>
     </VStack>
   </Button>

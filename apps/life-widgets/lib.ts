@@ -91,6 +91,9 @@ function toTask(p: any): Task {
   const at = due && due.length > 10 ? new Date(due) : null // timed: show in phone's local time
   return { id: p.id, n: (prop(p, "Task name")?.title ?? []).map((x: any) => x.plain_text).join("") || "Untitled", due: at ? ymd(at) : due, tm: at ? `${pad(at.getHours())}:${pad(at.getMinutes())}` : null, tp: prop(p, "Topic")?.select?.name ?? "Other", myDay: !!prop(p, "My Day")?.checkbox }
 }
+// What counts as open, the same as the dashboard. Done alone isn't enough: archived rows often keep it unticked.
+const OPEN = { or: [{ property: "Status", status: { equals: "Not started" } }, { property: "Status", status: { equals: "In progress" } }] }
+const RULE = 2 // raise it when the rule above changes, so a list saved under the old rule is dropped
 // Taps re-draw from cache (instant); Notion is re-read at most every 5 min.
 const FRESH = 5 * 60e3
 export const clearCache = () => { Storage.remove("tasksAt"); Storage.remove("evc") }
@@ -99,6 +102,7 @@ const later = (a: string, b: string) => a > b ? a : b
 export const tasksFrom = () => { const at = Storage.get<number>("tasksOk"); if (!at) return ""; const d = new Date(at); return d.toDateString() === new Date().toDateString() ? hm(d) : shortDate(ymd(d)) }
 // to = the last day a widget needs (a month further ahead reads further)
 export async function loadTasks(force = false, to = ""): Promise<{ tasks: Task[]; stale: boolean; err?: string }> {
+  if (Storage.get<number>("tasksRule") !== RULE) { for (const k of ["tasks", "tasksAt", "tasksOk"]) Storage.remove(k); Storage.set("tasksRule", RULE) }
   const at = Storage.get<number>("tasksAt"), cached = Storage.get<Task[]>("tasks")
   if (!force && cached && at && Date.now() - at < FRESH && (!to || (Storage.get<string>("tasksTo") ?? "") >= to)) return { tasks: cached, stale: false }
   try {
@@ -107,7 +111,7 @@ export async function loadTasks(force = false, to = ""): Promise<{ tasks: Task[]
     do {
       const res: any = await notion(`data_sources/${await tasksDs()}/query`, "POST", {
         page_size: 100, start_cursor: cursor,
-        filter: { and: [{ property: "Done", checkbox: { equals: false } },
+        filter: { and: [{ property: "Done", checkbox: { equals: false } }, OPEN,
           { or: [{ property: "Due", date: { on_or_before: horizon } }, { property: "My Day", checkbox: { equals: true } }] }] },
         sorts: [{ property: "Due", direction: "ascending" }]
       })
@@ -180,7 +184,7 @@ async function readNotion(from: string, to: string): Promise<Ev[]> {
   const out: Ev[] = []; let cursor: string | undefined
   do {
     const res: any = await notion(`data_sources/${await tasksDs()}/query`, "POST", { page_size: 100, start_cursor: cursor,
-      filter: { and: [{ property: "Done", checkbox: { equals: false } }, { or: [{ property: "Status", status: { equals: "Not started" } }, { property: "Status", status: { equals: "In progress" } }] },{ property: "Due", date: { on_or_after: addDays(from, -1) } }, { property: "Due", date: { on_or_before: to } }] } })
+      filter: { and: [{ property: "Done", checkbox: { equals: false } }, OPEN, { property: "Due", date: { on_or_after: addDays(from, -1) } }, { property: "Due", date: { on_or_before: to } }] } })
     for (const p of res.results) { const e = notionToEv(p); if (e) out.push(e) }
     cursor = res.has_more ? res.next_cursor : undefined
   } while (cursor && out.length < 300)

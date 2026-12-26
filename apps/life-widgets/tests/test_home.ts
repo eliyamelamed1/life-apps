@@ -16,13 +16,15 @@ const t = (due: string | null, o: any = {}) => ({ id: "t" + ++id, n: "task " + i
 const e = (day: string, tm: string, title: string, hol = false) => ({ day, tm, title, hol, ic: "●" })
 const many = (n: number, f: (i: number) => any) => Array.from({ length: n }, (_, i) => f(i))
 
-// H1 boxes: a past day only red, a coming day only blue, today both; ticked tasks don't count
+// H1 boxes: none on a day that is over, all overdue in red on today, open tasks in blue; ticked tasks don't count
 const rows = [t("2027-03-17"), t("2027-03-17"), t("2027-03-18"), t(T), t(T, { done: true }), t("2027-03-22"), t(null, { myDay: true })]
-eq(H.marksOn(rows, "2027-03-17"), [{ n: 2, red: true }], "H1 past day: red 2")
+eq([H.marksOn(rows, "2027-03-17"), H.marksOn(rows, "2027-03-18")], [[], []], "H1 past days: no box")
 eq(H.marksOn(rows, "2027-03-22"), [{ n: 1, red: false }], "H1 coming day: blue 1")
 eq(H.marksOn(rows, T), [{ n: 2, red: false }, { n: 3, red: true }], "H1 today: blue 2 (one is My Day), red 3")
 eq(H.marksOn(rows, "2027-03-25"), [], "H1 empty day: no box")
 eq(H.marksOn([t("2027-03-18", { done: true })], T), [], "H1 a ticked late task leaves no box")
+eq([t("2027-03-18"), t("2027-03-16"), t("2026-11-19"), t(T), t("2027-03-25"), t(null)].map(H.lateDays), [1, 3, 120, 0, 0, 0], "H1 days late")
+{ const now = NOW; NOW = "2027-03-28T00:30:00+03:00"; eq([t("2027-03-26"), t("2027-03-27")].map(H.lateDays), [2, 1], "H1 days late across the clock change, just after midnight"); eq(H.marksOn([t("2027-03-26"), t("2027-03-27")], "2027-03-28"), [{ n: 2, red: true }], "H1 a new day takes yesterday's box along"); NOW = now }
 // H2 event lines: 1 = name, 2 = both names, 6 = first name and +5; one line = name and the rest; holidays are not names
 const day = "2027-03-23", six = many(6, i => e(day, `1${i}:00`, "Event " + i))
 eq(H.chipsOn(six.slice(0, 1), day, 2), { names: ["Event 0"], rest: 0 }, "H2 one event")
@@ -31,9 +33,9 @@ eq(H.chipsOn(six, day, 2), { names: ["Event 0"], rest: 5 }, "H2 six events")
 eq(H.chipsOn(six.slice(0, 2), day, 1), { names: ["Event 0"], rest: 1 }, "H2 two events, one line")
 eq(H.chipsOn(six, day, 0), { names: [], rest: 0 }, "H2 no line")
 eq(H.chipsOn([e(day, "", "Spring Day", true)], day, 2), { names: [], rest: 0 }, "H2 holiday is not a name")
-// H3 list order: overdue (newest first), holiday, events, tasks; other days have no overdue
+// H3 list order: overdue (oldest first), holiday, events, tasks; other days have no overdue
 const d = { evs: [e(T, "09:30", "Gym"), e(T, "", "Spring Day", true)], rows }
-eq(H.pick(d, T).map(x => x.e?.title ?? x.t!.due), ["2027-03-18", "2027-03-17", "2027-03-17", "Spring Day", "Gym", T, T, null], "H3 today's order")
+eq(H.pick(d, T).map(x => x.e?.title ?? x.t!.due), ["2027-03-17", "2027-03-17", "2027-03-18", "Spring Day", "Gym", T, T, null], "H3 today's order: overdue first, oldest on top")
 eq(H.pick(d, "2027-03-17").length, 2, "H3 a past day lists its own two")
 // H4 pages: every item once, in 1 page or many, for 0 to 40 items of each kind
 let bad = 0
@@ -82,4 +84,27 @@ await L.loadEvents("2027-03-01", 45); await L.loadEvents("2027-05-01", 45); up =
 eq([(await L.loadEvents("2027-03-01", 45)).map(x => x.day), L.evWarn().startsWith("Notion not updated")], [["2027-03-28"], true], "H11 March's events kept offline, with a warning")
 up = true; NOW = "2027-03-20T00:03:00+02:00"; await L.loadEvents("2027-03-01", 45); eq(L.evWarn(), "", "H11 back online two minutes later: read again")
 eq([(up = false, L.clearCache(), await L.loadTasks(false)).err !== undefined, L.tasksFrom()], [true, "00:01"], "H11 offline line says when the tasks were read")
+eq([H.shortTitle("נסיעה לראיון Acme", true), H.shortTitle("ראיון Acme (Zoom)", true)], ["נסיעה לראיון Acme", "Acme"], "H12 the trip to an interview keeps its name")
+// H13 only open tasks count, as on the dashboard: rows shaped like the real ones (made-up names), run through the filter the widget really sends
+{ const row = (n: string, due: string | null, st: string, o: any = {}) => ({ id: n, properties: { "Task name": { title: [{ plain_text: n }] }, Due: { date: due ? { start: due } : null }, Type: { select: { name: o.type ?? "Task" } }, Status: { status: { name: st } }, Done: { checkbox: !!o.done }, "My Day": { checkbox: !!o.my } } })
+  const pass = (p: any, f: any): boolean => { if (f.and) return f.and.every((x: any) => pass(p, x)); if (f.or) return f.or.some((x: any) => pass(p, x)); const v = p.properties[f.property]
+    if (f.checkbox) return v.checkbox === f.checkbox.equals; if (f.status) return v.status.name === f.status.equals; const d = v.date?.start?.slice(0, 10); return !!d && (f.date.on_or_before ? d <= f.date.on_or_before : d >= f.date.on_or_after) }
+  const all = [row("archived 17", "2026-12-17", "Archived", { my: true }), row("archived 22", "2026-12-22", "Archived"), row("archived 23 a", "2026-12-23", "Archived"), row("archived 23 b", "2026-12-23", "Archived"), row("open 23 a", "2026-12-23", "Not started"), row("open 23 b", "2026-12-23", "Not started"), row("open 25 a", "2026-12-25", "In progress"), row("open 25 b", "2026-12-25", "Not started"),
+    row("done, box not ticked", "2026-12-24", "Done"), row("backlog", "2026-12-24", "Backlog"), row("backlog in My Day", null, "Backlog", { my: true }), row("archived in My Day", null, "Archived", { my: true }), row("ticked", "2026-12-24", "Not started", { done: true }), row("event", "2026-12-24", "Not started", { type: "Event" }), row("today", "2026-12-26", "Not started"), row("My Day", null, "Not started", { my: true }), row("tomorrow", "2026-12-27", "Not started")]
+  const was = NOW; NOW = "2026-12-26T20:00:00+02:00"; const mocked = (globalThis as any).fetch; let online = true
+  ;(globalThis as any).fetch = async (_: string, o: any) => { if (!online) throw new Error("offline"); const b = JSON.parse(o.body); return { ok: true, json: async () => ({ results: all.filter(p => pass(p, b.filter)), has_more: false }) } }
+  // a list saved by 1.6, still fresh, with the archived rows in it
+  for (const k of ["tasksRule"]) delete store[k]; store.tasks = all.slice(0, 8).map(p => ({ ...t(p.properties.Due.date!.start), id: p.id })); store.tasksAt = new Date().getTime(); store.tasksTo = "9999"
+  const got = await L.loadTasks(false), rowsNow = got.tasks.map(x => ({ ...x, done: false })) as any[]
+  eq(H.lateRows(rowsNow).map(x => x.id), ["open 23 a", "open 23 b", "open 25 a", "open 25 b"], "H13 4 overdue, not 8, right after the update")
+  eq(H.marksOn(rowsNow, "2026-12-26"), [{ n: 2, red: false }, { n: 4, red: true }], "H13 today's boxes: 2 open, 4 overdue")
+  eq(["2026-12-17", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25"].map(k => H.marksOn(rowsNow, k).length), [0, 0, 0, 0, 0], "H13 no box on earlier days")
+  delete store.tasksRule; store.tasks = [{ id: "archived 17" }]; online = false; const off = await L.loadTasks(false); eq([off.tasks, off.stale], [[], true], "H13 a list saved under the old rule never shows, offline either")
+  online = true; await L.loadTasks(true); online = false; L.clearCache(); eq((await L.loadTasks(false)).tasks.length, 7, "H13 a list saved under the new rule still shows offline")
+  NOW = was; (globalThis as any).fetch = mocked }
+// H12 every widget colours overdue the same way: the name stays plain, only "3d" is red, and the counts come from marksOn
+{ const hw = readFileSync(new URL("../home_widget.tsx", import.meta.url), "utf8"), w = readFileSync(new URL("../widget.tsx", import.meta.url), "utf8")
+  ok(/<Title s=\{t\.n\} color=\{t\.done \? P\.mut : P\.tx\}/.test(hw) && /`\$\{late\}d`/.test(hw), "H12 Home: plain name, red days")
+  ok(/sel > T \? \{ add: "1", day: sel \}/.test(hw) && /const sel = picked < T \? T : picked/.test(w), "H12 ＋ on a past day adds to today")
+  ok(!/late \? C\.over : C\.dim\} \/>/.test(w) && (w.match(/marksOn\(rows, k\)/g) ?? []).length === 2 && !/k < T \? C\.over/.test(w), "H12 Tasks and Calendar: same rule") }
 console.log(fails ? `${fails} FAILED` : "ALL PASS"); if (fails) process.exit(1)

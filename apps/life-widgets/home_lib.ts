@@ -9,13 +9,15 @@ const MF = ["January", "February", "March", "April", "May", "June", "July", "Aug
 export const evsOn = (evs: Ev[], k: string) => evs.filter(e => e.day === k && !e.hol)
 export const holOn = (evs: Ev[], k: string) => evs.filter(e => e.day === k && e.hol)
 export const isLate = (t: Row) => !!t.due && t.due < todayKey()
-export const lateRows = (rows: Row[]) => rows.filter(isLate).sort((a, b) => b.due!.localeCompare(a.due!))
+export const lateRows = (rows: Row[]) => rows.filter(isLate).sort((a, b) => a.due!.localeCompare(b.due!)) // oldest first, as in the dashboard
+export const lateDays = (t: Row) => isLate(t) ? Math.round((new Date(todayKey() + "T12:00:00").getTime() - new Date(t.due! + "T12:00:00").getTime()) / 864e5) : 0
 export const tasksOn = (rows: Row[], k: string) => { const T = todayKey(); return rows.filter(t => k === T ? (!t.due || t.due === T || (t.myDay && !isLate(t))) : t.due === k) }
 
-// The boxes beside a date: open tasks in blue, late ones in red. Only today can hold both. Ticked tasks don't count.
+// The boxes beside a date: open tasks in blue, late ones in red. All overdue tasks count on today, so a day that is over has no box. Ticked tasks don't count.
 export function marksOn(rows: Row[], k: string): { n: number; red: boolean }[] {
-  const T = todayKey(), open = tasksOn(rows, k).filter(t => !t.done).length, late = k === T ? lateRows(rows).filter(t => !t.done).length : 0
-  return [{ n: open, red: k < T }, { n: late, red: true }].filter(x => x.n > 0)
+  const T = todayKey(); if (k < T) return []
+  const open = tasksOn(rows, k).filter(t => !t.done).length, late = k === T ? lateRows(rows).filter(t => !t.done).length : 0
+  return [{ n: open, red: false }, { n: late, red: true }].filter(x => x.n > 0)
 }
 // Two events: both names. Three or more: the first name, then how many are left. With one line only: the name and the rest beside it.
 export function chipsOn(evs: Ev[], k: string, lines: number): { names: string[]; rest: number } {
@@ -66,7 +68,7 @@ export const isHe = (s: string) => /[\u0590-\u05FF]/.test(s.match(/\p{L}/u)?.[0]
 // Interview invites become "Acme · in-person interview" (or just "Acme" when tiny); every other title stays as written.
 export function shortTitle(s: string, tiny = false): string {
   const t = (s ?? "").replace(/\s+/g, " ").trim()
-  if (/prepar|\bprep\b|cancel|declined|הכנה|להתכונן|בוטל/i.test(t)) return t // not the interview itself
+  if (/prepar|\bprep\b|cancel|declined|הכנה|להתכונן|בוטל|נסיעה/i.test(t)) return t // not the interview itself
   const he = tiny && t.match(/ראיון[^A-Za-z]*([A-Z][\w.&]*)/); if (he) return he[1]
   if (!/interview/i.test(t)) return t.replace(/^Ticket: /, "")
   const m = t.match(/@ ?([^|,\-–(]+)/) ?? t.match(/\b(?:with|at) ([A-Z][\w.&]*(?: [A-Z][\w.&]*)?)/) ?? t.match(/\bin ([A-Z][\w.&]*(?: [A-Z][\w.&]*)?) offices?\b/) ?? t.match(/ [-–] ([A-Z][^|,(]+)$/)

@@ -24,11 +24,11 @@ Secrets belong to the installed script, so an update replaces the code inside it
 - **By hand**: Setup → **Check for updates** reads `release.json`, downloads only the changed files, backs up the old ones and puts them back if anything fails (`update_lib.ts`).
 - **From 1.5 or older**: `tools/updater` is a one-time script that does the same to the installed copy.
 
-New version: raise `version` in `script.json`, run `node --experimental-strip-types tools/pack.mjs <out>`, `npm test`, then commit the code, `release.json` and `LifeWidgets.scripting` together.
+New version: raise `version` in `script.json`, run `node --experimental-strip-types tools/pack.mjs <out>`, `npm test`, (add `--unpushed` when the updater goes out before the push), then commit the code, `release.json` and `LifeWidgets.scripting` together.
 
 ## Home widget
 
-Large widget, same look as the Life Dashboard Home: the month, and the picked day's list under it. Beside a date, a blue box counts open tasks and a red box overdue ones; the first event is under it, then "+N" more. Tap a day = its list; tap a task = done; "N more" = the next items (the day's other events first), Back = one page back; tap today again = read Notion and Google now; ＋ = add a task to the picked day. Smaller sizes with Parameter `home` show the Calendar widget. The logic is in `home_lib.ts`, the drawing in `home_widget.tsx`.
+Large widget, same look as the Life Dashboard Home: the month, and the picked day's list under it. Beside a date, a blue box counts open tasks; on today a red box counts everything overdue, and days that are over have none (overdue rows show how late, "3d"); the first event is under it, then "+N" more. Tap a day = its list; tap a task = done; "N more" = the next items (the day's other events first), Back = one page back; tap today again = read Notion and Google now; ＋ = add a task to the picked day. Smaller sizes with Parameter `home` show the Calendar widget. The logic is in `home_lib.ts`, the drawing in `home_widget.tsx`.
 
 ## Styler widget
 

@@ -76,6 +76,7 @@ reset(); for (const f of names) disk[`${S}/LifeWidgets/${f}`] = NEW[f]; disk[S +
 let n = await fetchNew(S + "/LifeWidgets", V); ok(n?.version === "9.0.0" && asked.sort().join() === "release.json,script.json,widget.tsx", "downloads only the files that changed (not the 1 MB of photos)")
 r = apply({ dir: S + "/LifeWidgets", version: V }, n!.files, B); ok(r.ok && meta("LifeWidgets").version === "9.0.0" && whole("LifeWidgets"), "and installs them")
 ok(await fetchNew(S + "/LifeWidgets", "9.0.0") === null, "same version: nothing to do")
+{ const p = S + "/LifeWidgets/script.json", was = disk[p]; disk[p] = JSON.stringify({ ...JSON.parse(was), remoteResource: null }); const m = await fetchNew(S + "/LifeWidgets", "9.0.0"); ok(!!m && apply({ dir: S + "/LifeWidgets", version: "9.0.0" }, m.files, B).ok && meta("LifeWidgets").remoteResource.url === url && await fetchNew(S + "/LifeWidgets", "9.0.0") === null, "a copy without the update address gets it at the same version, once") }
 web["widget.tsx"] = web["widget.tsx"].slice(0, 100); disk[S + "/LifeWidgets/widget.tsx"] = "older"; let e = ""; try { await fetchNew(S + "/LifeWidgets", V) } catch (x: any) { e = x.message } ok(/Try again/.test(e), "a file that didn't arrive whole stops it before anything is written")
 delete web["release.json"]; e = ""; try { await fetchNew(S + "/LifeWidgets", V) } catch (x: any) { e = x.message } ok(/no version/.test(e), "no release on GitHub: says so, not \"newest\"")
 

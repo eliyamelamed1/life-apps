@@ -1,11 +1,11 @@
 // Large widget, Parameter "home": the Life Dashboard's Home on the phone. Same colours, squares and list as the dashboard, which is light only.
 import { Script, VStack, HStack, Text, Spacer, Button, Link, Image, RoundedRectangle } from "scripting"
 import { Ev, Row, getUI, todayKey, addDays } from "./lib"
-import { Data, Item, evsOn, holOn, isLate, marksOn, chipsOn, pick, pages, monthGrid, weekPlan, shortTitle, plain, isHe } from "./home_lib"
+import { Data, Item, evsOn, holOn, lateDays, marksOn, chipsOn, pick, pages, monthGrid, weekPlan, shortTitle, plain, isHe } from "./home_lib"
 import { ToggleTask, CalDay, CalMonth, Page, Refresh } from "./app_intents"
 
 export const HOME_BG = "#ffffff"
-const P = { bg: HOME_BG, tx: "#18181b", mut: "#71717a", more: "#63636b", line: "#dfdfe6", pri: "#1d5fd6", priBg: "#dbe8fd", red: "#b4504d", cnt: "#a8403d", redBg: "#f8dcdb", chip: "#f1f1f4", chipTx: "#3f3f46", hol: "#e8780a", box: "#c9c9cf" }
+const P = { bg: HOME_BG, tx: "#18181b", mut: "#71717a", more: "#63636b", line: "#dfdfe6", pri: "#1d5fd6", priCnt: "#1d4ed8", priBg: "#dde9fc", red: "#b91c1c", cnt: "#b42318", redBg: "#fde4e4", chip: "#f1f1f4", chipTx: "#3f3f46", hol: "#e8780a", box: "#c9c9cf" }
 const EMO: Record<string, string> = { Finance: "💰", Code: "💻", "Job Search": "💼", Admin: "📋", Health: "❤️", Home: "🏠", Other: "📌" }
 const DN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 const at = (k: string) => new Date(k + "T12:00:00"), dn = (k: string) => DN[at(k).getDay()], dd = (k: string) => String(at(k).getDate())
@@ -21,13 +21,15 @@ function Lined({ h, line, children }: any) {
   return <VStack spacing={0} frame={{ height: h, maxWidth: "infinity" }}>{line ? <Line /> : null}<HStack spacing={6} frame={{ height: h - 1, maxWidth: "infinity" }} background={P.bg}>{children}</HStack></VStack>
 }
 function TaskLine({ t, h, line }: { t: Row; h: number; line: boolean }) {
+  const late = t.done ? 0 : lateDays(t)
   return <Button buttonStyle="plain" intent={ToggleTask({ id: t.id, done: !t.done, t })}>
     <Lined h={h} line={line}>
       <HStack spacing={7} frame={{ width: LEAD, alignment: "leading" }}>
         <Image systemName={t.done ? "checkmark.square.fill" : "square"} font={13.5} foregroundStyle={t.done ? P.pri : P.box} />
         <Text font={12.5}>{EMO[t.tp] ?? "📌"}</Text>
       </HStack>
-      <Title s={t.n} color={t.done ? P.mut : isLate(t) ? P.red : P.tx} />
+      <Title s={t.n} color={t.done ? P.mut : P.tx} />
+      {late ? <Text font={11.5} fontWeight="semibold" lineLimit={1} foregroundStyle={P.red} frame={{ width: late > 999 ? 40 : late > 99 ? 32 : 24, alignment: "trailing" }}>{`${late}d`}</Text> : null}
     </Lined>
   </Button>
 }
@@ -50,7 +52,7 @@ function Turn({ w, to, k, children }: { w?: number; to: number | null; k: string
 const ROW = 26, MORE = 24
 function DayList({ d, k, room, none }: { d: Data; k: string; room: number; none: string }) {
   const all = pick(d, k), fit = Math.max(1, Math.floor(room / ROW)), turns = all.length > fit, per = turns ? Math.max(1, Math.floor((room - MORE) / ROW)) : fit
-  const ps = turns ? pages(d, k, per) : [all], key = "home" + k, i = Math.min(getUI().page[key] ?? 0, ps.length - 1), last = i === ps.length - 1, left = ps.slice(i + 1).flat().length
+  const ps = turns ? pages(d, k, per) : [all], key = "home" + k, i = Math.min(getUI().page[key] ?? 0, ps.length - 1), last = i === ps.length - 1, rest = ps.slice(i + 1).flat(), late = rest.filter(x => x.t && !x.t.done && lateDays(x.t)).length
   const h = Math.min(32, Math.floor((room - (turns ? MORE : 0)) / (turns ? per : Math.max(1, all.length))))
   return <VStack spacing={0} frame={{ height: room, maxWidth: "infinity", alignment: "top" }}>
     {all.length ? lines(ps[i], h) : <Text font={13} foregroundStyle={P.mut} frame={{ height: Math.min(30, room), maxWidth: "infinity", alignment: "leading" }} lineLimit={1}>{none}</Text>}
@@ -58,7 +60,7 @@ function DayList({ d, k, room, none }: { d: Data; k: string; room: number; none:
     {turns ? <Line /> : null}
     {turns ? <HStack spacing={0} frame={{ height: MORE - 1, maxWidth: "infinity" }}>
       {ps.length > 2 ? <Turn w={62} to={i ? i - 1 : null} k={key}><Image systemName="chevron.left" font={9} foregroundStyle={P.mut} /><Text font={12} fontWeight="medium" foregroundStyle={P.mut}>Back</Text></Turn> : null}
-      <Turn to={last ? 0 : i + 1} k={key}><Text font={12} fontWeight="medium" foregroundStyle={P.mut}>{last ? "To the top" : `${left} more`}</Text><Image systemName={last ? "chevron.up" : "chevron.down"} font={9} foregroundStyle={P.mut} /></Turn>
+      <Turn to={last ? 0 : i + 1} k={key}><Text font={12} fontWeight="medium" foregroundStyle={P.mut}>{last ? "To the top" : `${rest.length} more${late ? ` · ${late} overdue` : ""}`}</Text><Image systemName={last ? "chevron.up" : "chevron.down"} font={9} foregroundStyle={P.mut} /></Turn>
       {ps.length > 2 ? <Spacer frame={{ width: 62 }} /> : null}
     </HStack> : null}
   </VStack>
@@ -74,14 +76,14 @@ function Head({ title, sel, away }: { title: string; sel: string; away: boolean 
     <Text font={12.5} fontWeight="semibold" foregroundStyle={P.tx} lineLimit={1}>{`${dn(sel)} ${dd(sel)}`}</Text><Spacer frame={{ width: 10 }} />
     {away ? <Button buttonStyle="plain" intent={CalMonth(0)}><Text font={11.5} foregroundStyle={P.tx} padding={{ horizontal: 8 }} frame={{ height: 24 }} background={P.chip} clipShape={r(6)}>Today</Text></Button> : null}
     {away ? <Spacer frame={{ width: 8 }} /> : null}
-    <Link url={Script.createRunURLScheme(Script.name, sel !== T ? { add: "1", day: sel } : { add: "1" })}>
+    <Link url={Script.createRunURLScheme(Script.name, sel > T ? { add: "1", day: sel } : { add: "1" })}>
       <HStack frame={{ width: 30, height: 30 }} background={P.pri} clipShape={r(15)}><Image systemName="plus" font={13} foregroundStyle="#ffffff" /></HStack></Link>
   </HStack>
 }
 // A count in a soft box: blue = open tasks, red = overdue
 function Mark({ n, red, two }: { n: number; red: boolean; two: boolean }) {
   const small = two && n > 9, w = small ? 12 : n > 99 ? 20 : n > 9 ? 15 : 11
-  return <HStack frame={{ width: w, height: 12 }} background={red ? P.redBg : P.priBg} clipShape={r(3.5)}><Text font={small ? 8 : 9} fontWeight="bold" lineLimit={1} foregroundStyle={red ? P.cnt : P.pri}>{n > 99 ? "99+" : String(n)}</Text></HStack>
+  return <HStack frame={{ width: w, height: 12 }} background={red ? P.redBg : P.priBg} clipShape={r(3.5)}><Text font={small ? 8 : 9} fontWeight="bold" lineLimit={1} foregroundStyle={red ? P.cnt : P.priCnt}>{n > 99 ? "99+" : String(n)}</Text></HStack>
 }
 function Square({ k, d, sel, w, h, evLines, over }: { k: string; d: Data; sel: string; w: number; h: number; evLines: number; over: boolean }) {
   const isT = k === todayKey(), isS = k === sel, hol = holOn(d.evs, k).length > 0, marks = marksOn(d.rows, k), two = marks.length > 1
@@ -93,7 +95,7 @@ function Square({ k, d, sel, w, h, evLines, over }: { k: string; d: Data; sel: s
     <VStack spacing={0} frame={{ width: w, height: h }}>
       <VStack alignment="leading" spacing={1} padding={{ leading: 3, top: 2 }} frame={{ width: w, height: h - (isT ? 2 : 0), alignment: "topLeading" }} background={isS ? P.chip : P.bg}>
         <HStack spacing={!two ? 3 : marks.some(m => m.n > 9) ? 1.5 : 2} frame={{ height: 15 }}>
-          <Text font={12} fontWeight={isT || hol ? "bold" : "regular"} foregroundStyle={isT ? P.pri : hol ? P.hol : P.tx}>{dd(k)}</Text>
+          <Text font={12} fontWeight={isT || isS || hol ? "bold" : "regular"} foregroundStyle={isT ? P.pri : hol ? P.hol : P.tx}>{dd(k)}</Text>
           {marks.map(m => <Mark n={m.n} red={m.red} two={two} />)}
           {!over && !evLines && evsOn(d.evs, k).length ? <Text font={9} foregroundStyle={P.more}>•</Text> : null}
         </HStack>

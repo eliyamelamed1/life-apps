@@ -17,7 +17,8 @@ const rel = release(version, files), before = existsSync(join(dir, "release.json
 if (Object.values(files).some(t => t.includes("\r"))) throw new Error("Windows line ends: check the files out again (.gitattributes)")
 if (before?.version === version && JSON.stringify(before) !== JSON.stringify(rel) && !process.argv.includes("--same")) throw new Error("the code changed but script.json's version didn't (--same: this version was never pushed)")
 let d = fresh(join(tmp, "app")); for (const f of names) cpSync(join(dir, f), join(d, f)); zip(d, join(dir, "LifeWidgets.scripting")); writeFileSync(join(dir, "release.json"), JSON.stringify(rel, null, 1) + "\n")
-// push first, run the updater after: otherwise an automatic check finds the older version on GitHub
+// --unpushed: this version isn't on GitHub yet, so the updater leaves automatic updates off; otherwise a check could bring the older version back
+const mine = process.argv.includes("--unpushed") ? { ...files, "script.json": JSON.stringify({ ...JSON.parse(files["script.json"]), remoteResource: null }, null, 2) } : files
 d = fresh(join(tmp, "updater")); cpSync(join(dir, "tools/updater"), d, { recursive: true }); cpSync(join(dir, "update_lib.ts"), join(d, "update_lib.ts"))
-writeFileSync(join(d, "payload.ts"), `export const PACK: { version: string; files: Record<string, string> } = ${JSON.stringify({ version, files })}\n`)
+writeFileSync(join(d, "payload.ts"), `export const PACK: { version: string; files: Record<string, string> } = ${JSON.stringify({ version, files: mine })}\n`)
 zip(d, join(out, "LifeWidgets Update.scripting")); rmSync(tmp, { recursive: true, force: true }); console.log(version, names.length, "files")

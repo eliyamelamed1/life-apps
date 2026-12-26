@@ -78,12 +78,13 @@ export function apply(copy: { dir: string; version: string }, files: Record<stri
   }
 }
 
-/** Reads release.json and the files that differ. null = nothing newer. Throws when there is no release, or a file didn't arrive whole, before anything is written. */
+/** Reads release.json and the files that differ. null = nothing to do. Throws when there is no release, or a file didn't arrive whole, before anything is written. */
 export async function fetchNew(dir: string, version: string): Promise<{ version: string; files: Record<string, string> } | null> {
   const get = async (f: string) => { const r = await fetch(FOLDER + f + "?t=" + Date.now()); if (r.status === 404) return null; if (!r.ok) throw new Error("GitHub " + r.status); return await r.text() }
   const t = await get("release.json"), rel: Release | null = t ? JSON.parse(t) : null
   if (!rel) throw new Error("GitHub has no version to download")
-  if (!newer(rel.version, version)) return null
+  // the same version once more when this copy has no address for automatic updates yet (it came from a file, before the push)
+  if (!newer(rel.version, version) && !(rel.version === version && !metaOf(dir)?.remoteResource?.url)) return null
   const files: Record<string, string> = {}
   for (const [f, { len, sum: s }] of Object.entries(rel.files)) {
     if (!/^[a-z_]+\.(tsx?|json)$/.test(f)) throw new Error("unexpected file")
