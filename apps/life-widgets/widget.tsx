@@ -1,14 +1,14 @@
-// Home-screen widget. Parameter "home" (large) = the dashboard's Home, "calendar" = Calendar widget, "styler" = Styler outfit picker, anything else = Tasks widget.
+// Home-screen widget. Parameter "home" or "calendar" = the dashboard's Home (large; smaller sizes show the week or the next event), "styler" = Styler outfit picker, anything else = Tasks widget.
 import { Widget, Script, VStack, HStack, Text, Spacer, Button, Link, Image, Circle, RoundedRectangle } from "scripting"
 import { C, TOPICS, Row, Ev, loadTasks, loadEvents, evWarn, tasksFrom, getUI, getOv, setOv, mergeTicks, todayKey, addDays, dayLabel, shortDate, headDate, ymd, doneToday, donePage, doneUntil } from "./lib"
-import { ToggleTask, Stay, SetTab, Page, CalDay, CalMonth, Refresh } from "./app_intents"
+import { ToggleTask, Stay, SetTab, Page, CalDay } from "./app_intents"
 import { HomeWidget, HOME_BG } from "./home_widget"
-import { monthGrid, marksOn, lateDays } from "./home_lib"
+import { monthGrid, marksOn, lateDays, pick } from "./home_lib"
 import { StylerWidget, STYLER_BG } from "./styler_widget"
 
 const fam = Widget.family, small = fam === "systemSmall", large = !small && fam !== "systemMedium" // large, extra-large, any tall size
 const isCal = /cal|home|month/i.test(Widget.parameter ?? ""), isStyler = (Widget.parameter ?? "").toLowerCase().includes("styl")
-const isHome = /home|month/i.test(Widget.parameter ?? "") && large // smaller sizes show the Calendar widget
+const isHome = isCal && large
 const T = todayKey()
 const W = (Widget.displaySize?.width ?? 338) - 22, H = (Widget.displaySize?.height ?? 354) - 22
 const pill = (bg: string) => ({ background: bg, clipShape: { type: "rect", cornerRadius: 6 } as any })
@@ -135,45 +135,9 @@ function CalAdd({ sel: picked }: { sel: string }) {
     </HStack>
   </Link>
 }
-// Only the selected day: holidays, events, overdue (today only), tasks
-function dayList(evs: Ev[], rows: Row[], sel: string, n: number, heads: boolean) {
-  const hol = evs.filter(e => e.day === sel && e.hol), ev = evs.filter(e => e.day === sel && !e.hol)
-  const over = sel === T ? rows.filter(t => t.due && t.due < T) : []
-  const tk = rows.filter(t => sel === T ? (!t.due || t.due === T || (t.myDay && !(t.due && t.due < T))) : t.due === sel)
-  const open = (l: Row[]) => l.filter(t => !t.done).length // counters count open tasks only
-  const groups: [string, string, string, any[], number][] = [
-    ["Holiday", C.holDot, "✦", hol.map(e => <EvRow e={e} />), hol.length],
-    ["Events", C.ev, "●", ev.map(e => <EvRow e={e} />), ev.length],
-    ["Overdue", C.over, "!", over.map(t => <TaskRow t={t} />), open(over)],
-    ["Tasks", C.task, "☐", tk.map(t => <TaskRow t={t} />), open(tk)]]
-  const out: any[] = []; let used = 0
-  for (const [label, color, ic, items, cnt] of groups) {
-    if (!items.length || used >= n) continue
-    const room = n - used - (heads ? 1 : 0); if (room <= 0) break
-    if (heads) out.push(<GroupHead label={label} color={color} ic={ic} n={cnt} />)
-    out.push(...items.slice(0, room)); used += (heads ? 1 : 0) + Math.min(room, items.length)
-  }
-  return out
-}
-// Month cell (look A): date left + task count right, up to 2 event names; holiday = gold date only
-function MonthCell({ k, evs, rows, sel, h, w }: { k: string; evs: Ev[]; rows: Row[]; sel: string; h: number; w: number }) {
-  const d = new Date(k + "T12:00:00"), ev = evs.filter(e => e.day === k && !e.hol), hol = evs.some(e => e.day === k && e.hol)
-  const marks = marksOn(rows, k), late = k < T, isT = k === T, isS = k === sel && !isT
-  const fit = Math.max(0, Math.min(2, Math.floor((h - 15) / 12))), shown = ev.slice(0, fit), more = ev.length - shown.length
-  return <Button buttonStyle="plain" intent={CalDay({ which: "month", day: k })} frame={{ width: w, height: h }}>
-    <VStack alignment="leading" spacing={1} padding={{ leading: 2, trailing: 2, top: 2 }} frame={{ width: w, height: h, alignment: "top" }} background={isS ? "#2a2a2a" : C.bg} clipShape={{ type: "rect", cornerRadius: 6 }}
-      overlay={isT ? <RoundedRectangle cornerRadius={6} stroke={{ shapeStyle: "#2d5d96", strokeStyle: { lineWidth: 1 } }} /> : undefined}>
-      <HStack spacing={0} frame={{ height: 13 }}>
-        <Text font={10.5} fontWeight={isT ? "bold" : "regular"} foregroundStyle={hol ? C.hol : isT ? "#ffffff" : late ? "#6f6f6f" : "#d4d4d4"} frame={{ maxWidth: "infinity", alignment: "leading" }}>{String(d.getDate())}</Text>
-        <HStack spacing={marks.length > 1 ? 1 : 2}>{marks.map(m => <Text font={8} fontWeight="bold" lineLimit={1} foregroundStyle={m.red ? C.over : C.task} padding={{ horizontal: marks.some(x => x.n > 9) ? 1 : marks.length > 1 ? 2 : 3 }} background={m.red ? "#4a2e2c" : "#2b3646"} clipShape={{ type: "rect", cornerRadius: 5 }}>{m.n > 99 ? "99+" : String(m.n)}</Text>)}</HStack>
-      </HStack>
-      {shown.map(e => <HStack spacing={2} padding={{ trailing: 2 }} frame={{ height: 11, maxWidth: "infinity", alignment: "leading" }} background="#2f2b4a" clipShape={{ type: "rect", cornerRadius: 3 }}>
-        <RoundedRectangle cornerRadius={1} fill={C.ev} frame={{ width: 2, height: 7 }} />
-        <Text font={7.5} lineLimit={1} foregroundStyle={C.evT}>{e.title}</Text>
-      </HStack>)}
-      {more > 0 ? (fit ? <Text font={7} foregroundStyle={C.dim}>+{more}</Text> : <Circle fill={C.ev} frame={{ width: 4, height: 4 }} />) : null}
-    </VStack>
-  </Button>
+// The first items of the selected day: holidays, events, overdue (today only), tasks
+function dayList(evs: Ev[], rows: Row[], sel: string, n: number) {
+  return pick({ evs, rows }, sel).slice(0, n).map(x => x.e ? <EvRow e={x.e} /> : <TaskRow t={x.t!} />)
 }
 function Cell({ k, evs, rows, sel, which, h, w }: { k: string; evs: Ev[]; rows: Row[]; sel: string; which: "month" | "week"; h: number; w: number }) {
   const d = new Date(k + "T12:00:00"), hasEv = evs.some(e => e.day === k && !e.hol), hol = evs.some(e => e.day === k && e.hol)
@@ -207,44 +171,15 @@ async function CalendarWidget() {
       <EvWarn />
     </VStack>
   }
-  if (!large) { // medium: this week + selected day
-    const sun = addDays(T, -new Date().getDay()), week = Array.from({ length: 7 }, (_, i) => addDays(sun, i))
-    const evs = await loadEvents(sun, 60), { rows, err } = await taskRows(), sel = ui.wkSel && week.includes(ui.wkSel) ? ui.wkSel : T
-    const list = dayList(evs, rows, sel, 1, false)
-    return <VStack alignment="leading" spacing={4} padding={11}>
-      <Header title="📅 This week" />
-      <HStack spacing={3}>{week.map(k => <Cell k={k} evs={evs} rows={rows} sel={sel} which="week" h={34} w={Math.floor((W - 18) / 7)} />)}</HStack>
-      {list.length ? list : <Text font={11} foregroundStyle={C.dim} padding={{ leading: 6 }}>Nothing this day ✓</Text>}
-      {err ? <ErrLine err={err} lines={1} /> : <EvWarn />}
-      <Spacer />
-      <CalAdd sel={sel} />
-    </VStack>
-  }
-  // large: month
-  const base = new Date(); base.setDate(1); base.setMonth(base.getMonth() + ui.calMonth)
-  const first = ymd(base), dim = new Date(base.getFullYear(), base.getMonth() + 1, 0).getDate()
-  const evs = await loadEvents(first, Math.max(dim, 45)), { rows, err } = await taskRows()
-  const sel = ui.calSel ?? (ui.calMonth === 0 ? T : first)
-  const cells: (string | null)[] = [...Array(base.getDay()).fill(null), ...Array.from({ length: dim }, (_, i) => addDays(first, i))]
-  while (cells.length % 7) cells.push(null)
-  const grid: (string | null)[][] = []; for (let i = 0; i < cells.length; i += 7) grid.push(cells.slice(i, i + 7))
-  const title = base.toLocaleDateString("en-US", { month: "long", year: "numeric" })
-  const ch = Math.max(26, Math.min(54, Math.floor((H * 0.56 - 35) / grid.length)))
-  const list = dayList(evs, rows, sel, Math.max(3, Math.floor((H - 22 - 15 - grid.length * (ch + 2) - 26 - 32 - (evWarn() ? 13 : 0)) / 21)), true)
-  const refreshBtn = <Button buttonStyle="plain" intent={Refresh()}><Text font={12} foregroundStyle="#cfcfcf" frame={{ width: 24, height: 20 }} {...pill("#2c2c2c")}>↻</Text></Button>
-  const navBtn = (d: number, s: string) => <Button buttonStyle="plain" intent={CalMonth(d)}><Text font={13} foregroundStyle="#cfcfcf" frame={{ width: 24, height: 20 }} {...pill("#2c2c2c")}>{s}</Text></Button>
-  return <VStack alignment="leading" spacing={2} padding={11}>
-    <HStack spacing={5} frame={{ height: 20 }}>
-      <Text font={14.5} fontWeight="bold" foregroundStyle={C.text} lineLimit={1}>{title}</Text><Spacer />
-      {navBtn(-1, "‹")}{navBtn(1, "›")}{refreshBtn}
-    </HStack>
-    <HStack spacing={0}>{["S", "M", "T", "W", "T", "F", "S"].map(x => <Text font={9} foregroundStyle="#7f7f7f" frame={{ width: Math.floor(W / 7) }}>{x}</Text>)}</HStack>
-    {grid.map(r => <HStack spacing={0}>{r.map(k => k ? <MonthCell k={k} evs={evs} rows={rows} sel={sel} h={ch} w={Math.floor(W / 7)} /> : <Spacer frame={{ width: Math.floor(W / 7), height: 1 }} />)}</HStack>)}
-    <RoundedRectangle fill="#2c2c2c" frame={{ height: 1 }} padding={{ vertical: 3 }} />
-    <Text font={10.5} fontWeight="semibold" foregroundStyle="#b5b5b5">{sel === T ? "Today, " + shortDate(T) : (sel === addDays(T, 1) ? "Tomorrow, " : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][new Date(sel + "T12:00:00").getDay()] + ", ") + shortDate(sel)}</Text>
+  // medium: this week + selected day
+  const sun = addDays(T, -new Date().getDay()), week = Array.from({ length: 7 }, (_, i) => addDays(sun, i))
+  const evs = await loadEvents(sun, 60), { rows, err } = await taskRows(), sel = ui.wkSel && week.includes(ui.wkSel) ? ui.wkSel : T
+  const list = dayList(evs, rows, sel, 1)
+  return <VStack alignment="leading" spacing={4} padding={11}>
+    <Header title="📅 This week" />
+    <HStack spacing={3}>{week.map(k => <Cell k={k} evs={evs} rows={rows} sel={sel} which="week" h={34} w={Math.floor((W - 18) / 7)} />)}</HStack>
     {list.length ? list : <Text font={11} foregroundStyle={C.dim} padding={{ leading: 6 }}>Nothing this day ✓</Text>}
-    <ErrLine err={err} />
-    <EvWarn />
+    {err ? <ErrLine err={err} lines={1} /> : <EvWarn />}
     <Spacer />
     <CalAdd sel={sel} />
   </VStack>

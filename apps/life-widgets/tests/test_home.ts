@@ -33,21 +33,32 @@ eq(H.chipsOn(six, day, 2), { names: ["Event 0"], rest: 5 }, "H2 six events")
 eq(H.chipsOn(six.slice(0, 2), day, 1), { names: ["Event 0"], rest: 1 }, "H2 two events, one line")
 eq(H.chipsOn(six, day, 0), { names: [], rest: 0 }, "H2 no line")
 eq(H.chipsOn([e(day, "", "Spring Day", true)], day, 2), { names: [], rest: 0 }, "H2 holiday is not a name")
-// H3 list order: overdue (oldest first), holiday, events, tasks; other days have no overdue
+// H3 list order: holiday, events, overdue (oldest first), tasks; other days have no overdue
 const d = { evs: [e(T, "09:30", "Gym"), e(T, "", "Spring Day", true)], rows }
-eq(H.pick(d, T).map(x => x.e?.title ?? x.t!.due), ["2027-03-17", "2027-03-17", "2027-03-18", "Spring Day", "Gym", T, T, null], "H3 today's order: overdue first, oldest on top")
+eq(H.pick(d, T).map(x => x.e?.title ?? x.t!.due), ["Spring Day", "Gym", "2027-03-17", "2027-03-17", "2027-03-18", T, T, null], "H3 today's order: events, overdue with the oldest on top, tasks")
 eq(H.pick(d, "2027-03-17").length, 2, "H3 a past day lists its own two")
-// H4 pages: every item once, in 1 page or many, for 0 to 40 items of each kind
-let bad = 0
-for (const a of [0, 1, 3, 12]) for (const b of [0, 1, 6, 20]) for (const c of [0, 1, 5, 40]) for (const per of [1, 2, 4, 5]) {
-  const x = { evs: many(a, i => e(T, "10:00", "e" + i)), rows: [...many(b, () => t("2027-03-10")), ...many(c, () => t(T))] }
-  const ps = H.pages(x, T, per), ids = ps.flat().map(y => y.t?.id ?? y.e)
-  if (ids.length !== a + b + c || new Set(ids).size !== ids.length || ps.some(p => p.length > per)) bad++
+// H4 the list as pages: every open item once, whole rows only, never higher than its space, whatever is closed; and a tapped header stays where it is
+let bad = 0, mixes = 0, moved = 0; const show = (p: any[]) => p.map(x => x.head ? `${H.NAMES[x.head]}(${x.n})${x.closed === undefined ? "" : x.closed ? "+" : "-"}` : x.e ? "e" : H.isLate(x.t) ? "L" : "t").join(" ")
+const mix = (a: number, b: number, c: number) => ({ evs: many(a, i => e(T, "10:00", "e" + i)), rows: [...many(b, () => t("2027-03-10")), ...many(c, () => t(T))] })
+const FOLDS = [{}, { ev: 1 }, { late: 1 }, { tasks: 1 }, { ev: 1, late: 1 }, { ev: 1, tasks: 1 }, { late: 1, tasks: 1 }, { ev: 1, late: 1, tasks: 1 }] as any[]
+for (const a of [0, 1, 2, 3, 12]) for (const b of [0, 1, 5, 7, 20]) for (const c of [0, 1, 5, 40]) for (const [room, hh] of [[138, 18], [163, 18], [190, 18], [367, 24], [391, 24]]) for (const foot of [false, true]) for (const fold of FOLDS) {
+  mixes++; const x = mix(a, b, c), { pages: ps, h } = H.layout(x, T, room, foot, fold, hh), hs = H.heads(x, T), items = ps.flat().filter(y => !y.head), ids = items.map(y => y.t?.id ?? y.e), shut = (g: any) => hs.has(g) && fold[g]
+  const want = (shut("ev") ? 0 : a) + (shut("late") ? 0 : b) + (shut("tasks") ? 0 : c), high = (p: any[], r: number) => p.reduce((s, y) => s + (y.head ? hh : r), 0) + (ps.length > 1 || foot ? H.MORE : 0)
+  if (ids.length !== want || new Set(ids).size !== want || high(ps[0], h) > room || h < 22 || ps.slice(1).some(p => high(p, H.ROW) > room || !p.some(y => !y.head)) || c && !shut("tasks") && !ps[0].some(y => y.t && !H.isLate(y.t)) || [...hs].some(g => !ps[0].some(y => y.head === g))) bad++
+  const y = (l: any, g: any) => { let at = 0; for (const z of l.pages[0]) { if (z.head === g) return at; at += z.head ? hh : l.h } }
+  for (const g of hs) { const f2 = { ...fold }; if (f2[g]) delete f2[g]; else f2[g] = 1; if (y({ pages: ps, h }, g) !== y(H.layout(x, T, room, foot, f2, hh), g)) moved++ }
 }
-eq(bad, 0, "H4 pages lose or repeat nothing (256 mixes)")
-{ const x = { evs: many(6, i => e(T, `1${i}:00`, "e" + i)), rows: [...many(8, () => t("2027-03-10")), ...many(8, () => t(T))] }, ps = H.pages(x, T, 4).map(p => p.map(y => y.e ? "e" : H.isLate(y.t!) ? "L" : "t").join(""))
-  eq(ps, ["Leet", "eeee", "LLLL", "LLLt", "tttt", "tt"], "H4 one tap shows the day's other events, then overdue, then tasks") }
+eq(bad, 0, `H4 nothing lost, repeated or cut, today's tasks always on the first page (${mixes} mixes)`); eq(moved, 0, "H4 closing or opening a group never moves its own header")
+{ const x = mix(1, 5, 5), L4 = (x: any, room = 163, fold: any = {}, hh = 18) => H.layout(x, T, room, false, fold, hh).pages.map(show)
+  eq(L4(x), ["e Overdue(5)- L Tasks(5)- t t", "Overdue(5) L L L L", "Tasks(5) t t t"], "H4 5 overdue, 5 today, 1 event")
+  eq(L4(x, 390, {}, 24), ["e Overdue(5)- L L L L L Tasks(5)- t t t t t"], "H4 the same on a tall widget: all of them")
+  eq(L4(x, 163, { late: 1 }), ["e Overdue(5)+ Tasks(5)- t t t", "Tasks(5) t t"], "H4 overdue closed: its rows go to today's tasks")
+  eq(L4(x, 163, { tasks: 1 }), ["e Overdue(5)- L Tasks(5)+", "Overdue(5) L L L L"], "H4 tasks closed: nothing above it moves")
+  eq(L4(x, 163, { late: 1, tasks: 1 }), ["e Overdue(5)+ Tasks(5)+"], "H4 both closed: only their headers")
+  eq([L4(mix(0, 0, 3)), L4(mix(0, 0, 3), 163, { tasks: 1 })], [["t t t"], ["t t t"]], "H4 one group: no header, and never closed")
+  eq(L4(mix(12, 12, 12)).slice(0, 2), ["Events(12)- e Overdue(12)- L Tasks(12)- t", "Events(12) e e e e"], "H4 12 of each") }
 eq(H.share(4, 6, 3, 1), [2, 1, 1], "H4 a full day still shows events, late and today's task")
+eq(H.share(4, 1, 5, 5), [1, 1, 2], "H4 today's tasks get at least as many rows as the overdue ones")
 // H5 the month: 5 or 6 weeks, Sunday first, every day once
 for (const [off, w] of [[0, 5], [2, 6], [-1, 5], [-13, 4]] as const) { const g = H.monthGrid(off), all = g.weeks.flat().filter(Boolean); ok(g.weeks.length === w && all.length === g.days && all.every((k, i) => k === `${g.first.slice(0, 8)}${String(i + 1).padStart(2, "0")}`), `H5 ${g.title}: ${g.weeks.length} weeks, ${all.length} days`) }
 // H6 space: weeks that are over show dates only; the list always gets what it needs, in any month, on any day, however busy
@@ -110,6 +121,25 @@ eq([H.shortTitle("נסיעה לראיון Acme", true), H.shortTitle("ראיון
   await A.ToggleTask({ id: "q1", done: true, t: row }); await L.loadTasks(); eq(reads, 0, "H16 a tap on an old list doesn't read Notion again")
   for (let i = 0; i < 60; i++) { store.want = {}; const p = [true, false, true].map(async (done, k) => { await new Promise(r => setTimeout(r, k * 3)); await A.ToggleTask({ id: "q1", done, t: row }) }); await Promise.all(p); if (notion !== true) bad++ }
   eq(bad, 0, "H16 tick, undo, tick within a moment: Notion ends done, 60 of 60"); (globalThis as any).fetch = f0 }
+// H18 ↻: ticked tasks leave at once, the counts follow, nothing is lost; closed groups stay closed
+{ const f0 = (globalThis as any).fetch; let hold: any[] = [], fail = false, server = new Set(["a1", "b1", "c1"]), wait = false, reads = 0
+  const pg = (id: string) => ({ id, last_edited_time: new Date().toISOString(), properties: { "Task name": { title: [{ plain_text: id }] }, Due: { date: { start: T } }, Type: { select: { name: "Task" } }, Status: { status: { name: server.has(id) ? "Not started" : "Done" } }, Done: { checkbox: !server.has(id) }, "My Day": { checkbox: false } } })
+  ;(globalThis as any).fetch = async (u: string, o: any) => { if (o.method === "PATCH") { if (wait) await new Promise(r => hold.push(r)); if (fail) throw new Error("offline"); const id = u.split("/").pop()!; JSON.parse(o.body).properties.Done.checkbox ? server.delete(id) : server.add(id); return { ok: true, json: async () => ({}) } }
+    reads++; const b = JSON.parse(o.body), done = JSON.stringify(b.filter).includes('"last_edited_time"'), ev = !done && !JSON.stringify(b.filter).includes("In progress"); return { ok: true, json: async () => ({ results: ev ? [] : ["a1", "b1", "c1"].filter(id => server.has(id) !== done).map(pg), has_more: false }) } }
+  store.ov = {}; store.want = {}; store.doneT = null; await L.loadTasks(true)
+  const see = () => L.mergeTicks(store.tasks, store.ov, Date.now()).rows.map((x: any) => x.id + (x.done ? "*" : "")).sort().join(), row = (id: string) => ({ ...store.tasks.find((x: any) => x.id === id), done: false })
+  await A.ToggleTask({ id: "a1", done: true, t: row("a1") }); eq(see(), "a1*,b1,c1", "H18 ticked: it waits with Undo")
+  reads = 0; await A.Refresh(); eq([see(), L.doneToday().n, reads > 0], ["b1,c1", 1, true], "H18 ↻: it left the list, counts as done today, and Notion was read again")
+  wait = true; const p = A.ToggleTask({ id: "b1", done: true, t: row("b1") }); await A.Refresh(); eq(see(), "c1", "H18 ↻ while a tick is still being saved: it leaves too"); wait = false; hold.splice(0).forEach(r => r()); await p; eq([see(), server.has("b1"), L.doneToday().n], ["c1", false, 2], "H18 and it is saved")
+  wait = true; const q = A.ToggleTask({ id: "c1", done: true, t: row("c1") }); await A.Refresh(); fail = true; wait = false; hold.splice(0).forEach(r => r()); await q; fail = false; await L.loadTasks(); eq([see(), L.doneToday().n], ["c1", 2], "H18 Notion refused it: the task comes back")
+  { store.want = {}; store.doneT = null; fail = true; const r1 = row("c1"); wait = true; const p1 = A.ToggleTask({ id: "c1", done: true, t: r1 }), p2 = A.ToggleTask({ id: "c1", done: false, t: { ...r1, done: true } }); wait = false; hold.splice(0).forEach(r => r()); await Promise.all([p1, p2]); eq([see(), L.doneToday().n, L.getWant("c1")?.done], ["c1", 0, false], "H18 ticked, undone, both refused: open, as in Notion"); fail = false }
+  { store.evc = { other: { at: Date.now(), list: [] } }; await A.Refresh(); eq(store.evc.other, undefined, "H18 ↻ also drops the other months") }
+  await A.Fold("late"); await A.Fold("tasks"); eq(L.getFold(), { late: 1, tasks: 1 }, "H18 closed"); await A.Refresh(); await A.CalDay({ which: "month", day: "2027-03-25" }); await A.CalMonth(0); eq(L.getFold(), { late: 1, tasks: 1 }, "H18 still closed after ↻ and another day"); await A.Fold("late"); await A.Fold("tasks"); eq(L.getFold(), {}, "H18 open again")
+  await A.Page({ key: "home" + T, to: 2 }); await A.Fold("late"); eq(L.getUI().page["home" + T] ?? 0, 0, "H18 closing a group goes back to the first page"); await A.Fold("late")
+  // saved by 1.9: a tick on its way out and one that already left
+  store.tasks = [{ id: "x", n: "x", due: T, tm: null, tp: "Home", myDay: false, st: "Not started" }, { id: "y", n: "y", due: T, tm: null, tp: "Home", myDay: false, st: "Not started" }]; store.ov = { x: { done: true, at: Date.now() - 5e3, t: store.tasks[0] }, y: { done: true, at: Date.now() - 90e3, t: store.tasks[1], hid: true } }; delete store.fold
+  eq([see(), L.getFold()], ["x*", {}], "H18 what 1.9 saved still works"); L.hideTicked(); eq(see(), "", "H18 and ↻ clears it")
+  ;(globalThis as any).fetch = f0; store.ov = {}; store.want = {}; store.doneT = null }
 // H13 only open tasks count, as on the dashboard: rows shaped like the real ones (made-up names), run through the filter the widget really sends
 { const row = (n: string, due: string | null, st: string, o: any = {}) => ({ id: n, properties: { "Task name": { title: [{ plain_text: n }] }, Due: { date: due ? { start: due } : null }, Type: { select: { name: o.type ?? "Task" } }, Status: { status: { name: st } }, Done: { checkbox: !!o.done }, "My Day": { checkbox: !!o.my } } })
   const pass = (p: any, f: any): boolean => { if (f.and) return f.and.every((x: any) => pass(p, x)); if (f.or) return f.or.some((x: any) => pass(p, x)); if (f.timestamp) return p.last_edited_time >= f.last_edited_time.on_or_after; const v = p.properties[f.property]
@@ -156,5 +186,5 @@ eq([H.shortTitle("נסיעה לראיון Acme", true), H.shortTitle("ראיון
 { const hw = readFileSync(new URL("../home_widget.tsx", import.meta.url), "utf8"), w = readFileSync(new URL("../widget.tsx", import.meta.url), "utf8")
   ok(/<Title s=\{t\.n\} color=\{t\.done \? P\.mut : P\.tx\}/.test(hw) && /`\$\{late\}d`/.test(hw), "H12 Home: plain name, red days")
   ok(/sel > T \? \{ add: "1", day: sel \}/.test(hw) && /const sel = picked < T \? T : picked/.test(w), "H12 ＋ on a past day adds to today")
-  ok(!/late \? C\.over : C\.dim\} \/>/.test(w) && (w.match(/marksOn\(rows, k\)/g) ?? []).length === 2 && !/k < T \? C\.over/.test(w), "H12 Tasks and Calendar: same rule") }
+  ok(!/late \? C\.over : C\.dim\} \/>/.test(w) && (w.match(/marksOn\(rows, k\)/g) ?? []).length === 1 && !/k < T \? C\.over/.test(w), "H12 Tasks and Calendar: same rule") }
 console.log(fails ? `${fails} FAILED` : "ALL PASS"); if (fails) process.exit(1)

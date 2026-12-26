@@ -51,6 +51,8 @@ export const getUI = (): UI => {
   return !u ? d : u.day === todayKey() ? u : { ...d, tab: u.tab }
 }
 export const setUI = (p: Partial<UI>) => Storage.set("ui", { ...getUI(), ...p, day: todayKey() })
+// Groups closed on the Home widget. Kept until opened again, also after a refresh and on other days.
+export const getFold = (): Record<string, 1> => Storage.get<Record<string, 1>>("fold") ?? {}
 // Optimistic ticks: shown at once, kept until Notion agrees (max 15 min)
 export type Ov = Record<string, { done: boolean; at: number; t?: Task; hid?: boolean }>
 export const getOv = (): Ov => Storage.get<Ov>("ov") ?? {}
@@ -109,6 +111,7 @@ export const keepCache = () => {
   if (Storage.get("tasks") && Storage.get("tasksAt")) Storage.set("tasksAt", Date.now())
   const c = Storage.get<Record<string, any>>("evc"); if (c) { for (const k in c) c[k].at = Date.now(); Storage.set("evc", c) }
 }
+export const halfCache = () => { if (Storage.get("tasksAt")) Storage.set("tasksAt", Date.now() - FRESH + 20e3) }
 export const clearCache = () => { Storage.remove("tasksAt"); Storage.remove("evc") }
 const later = (a: string, b: string) => a > b ? a : b
 // when the shown tasks were last read, for the offline line
@@ -162,6 +165,8 @@ export function tickDone(id: string, done: boolean, t?: Task) {
   const d = getDone(); if (done) { delete d.re[id]; if (t?.id && !d.list.some(x => x.id === id)) d.list.unshift(t) } else if (d.list.some(x => x.id === id)) d.re[id] = 1
   Storage.set("doneT", d)
 }
+// ↻: what was ticked leaves the list at once. A tick that Notion refuses later still comes back (ToggleTask drops it from ov).
+export const hideTicked = () => { const o = getOv(); for (const k in o) if (o[k].done) o[k].hid = true; setOv(o) }
 export const tidyDone = () => { const d = getDone(); Storage.set("doneT", { ...d, list: d.list.filter(t => !d.re[t.id]), re: {} }) }
 // here = the ticked tasks that still stand in the open list, with Undo. show: the line appears only once one has left it, so a first tick moves nothing.
 export function doneToday(here: string[] = []): { rows: Row[]; n: number; show: boolean } {
@@ -324,10 +329,11 @@ export function mergeEvents(groups: Ev[][]): Ev[] {
 // "" when all fine; else a short line with the oldest good time
 export const evWarn = () => Storage.get<string>("evWarn") ?? ""
 const EV_RULE = 2 // raise it when what counts as an event changes: the merged list is then made again at once
-export async function loadEvents(from: string, days: number): Promise<Ev[]> {
+export async function loadEvents(from: string, days: number, force = false): Promise<Ev[]> {
   if (Storage.get<number>("evRule") !== EV_RULE) { Storage.remove("evc"); Storage.set("evRule", EV_RULE) }
-  const key = from + "|" + days, evc = Storage.get<Record<string, Src>>("evc") ?? {}
-  if (evc[key] && Date.now() - evc[key].at < FRESH) return evc[key].list
+  const key = from + "|" + days; let evc = Storage.get<Record<string, Src>>("evc") ?? {}
+  if (!force && evc[key] && Date.now() - evc[key].at < FRESH) return evc[key].list
+  if (force) evc = evc[key] ? { [key]: evc[key] } : {} // the other months are read again too, when they open
   const to = addDays(from, days), s = new Date(from + "T00:00:00"), e = new Date(to + "T00:00:00")
   const [g, n, p] = await Promise.all([
     gcalUrl() ? source("google", key, () => readGoogle(from, to)) : Promise.resolve({ list: [] as Ev[], failed: false }),

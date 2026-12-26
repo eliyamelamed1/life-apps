@@ -1,6 +1,8 @@
 // Widget taps run here, in the background. The app never opens.
 import { AppIntentManager, AppIntentProtocol, Widget } from "scripting"
-import { getOv, setOv, setDone, getUI, setUI, clearCache, keepCache, tickDone, tidyDone, touchDone, donePage, DONE_KEY, getWant, setWant, withTimeout } from "./lib"
+import { getOv, setOv, setDone, getUI, setUI, keepCache, halfCache, hideTicked, getFold, loadTasks, loadEvents, addDays, tickDone, tidyDone, touchDone, donePage, DONE_KEY, getWant, setWant, withTimeout } from "./lib"
+import { monthGrid } from "./home_lib"
+import type { Group } from "./home_lib"
 import { select, setTab, reset, random, toggleFav, rate, isBasic, Tab, lookKey } from "./styler_lib"
 import { getSt, setSt, scorer } from "./styler_store"
 
@@ -20,7 +22,10 @@ export const ToggleTask = AppIntentManager.register({
       // Notion has it: the saved list follows, so an old state can't come back when the phone is offline later
       const now = getWant(id)?.done ?? done
       saved(l => now || !task.id ? l : [...l, task])
-    } catch (e) { Storage.remove("tasksAt"); tickDone(id, !done, task); const o = getOv(); if (o[id]?.at === at) { if (done) delete o[id]; else o[id] = { done: true, at: Date.now(), t }; setOv(o) } } // not saved: show what Notion still has
+    } catch (e) { // not saved: show what Notion still has. The saved list drops a task only after Notion took it, so it knows.
+      const real = !done && !(Storage.get<any[]>("tasks") ?? []).some(x => x.id === id), o = getOv(); Storage.remove("tasksAt")
+      if (getWant(id)?.at === at) { setWant(id, real, Date.now()); tickDone(id, real, task) }
+      if (o[id]?.at === at) { if (real) o[id] = { done: true, at: Date.now(), t }; else delete o[id]; setOv(o) } }
     Widget.reloadAll()
   }
 })
@@ -52,9 +57,20 @@ export const CalMonth = AppIntentManager.register({
   perform: async (delta: number) => { const ui = getUI(); setUI({ calMonth: delta ? ui.calMonth + delta : 0, calSel: null, page: pagesLeft() }); // 0 = back to today
     Widget.reloadAll() }
 })
-export const Refresh = AppIntentManager.register({ // ↻ on the widget: drop cached tasks/events so Notion + Google are read again now
+export const Fold = AppIntentManager.register({ // a tap on a group's header closes or opens it
+  name: "Fold", protocol: AppIntentProtocol.AppIntent,
+  perform: async (g: Group) => { const f = { ...getFold() }; if (f[g]) delete f[g]; else f[g] = 1; Storage.set("fold", f); setUI({ page: pagesLeft() }); Widget.reloadAll() }
+})
+export const Refresh = AppIntentManager.register({ // ↻: ticked tasks leave the list at once, then Notion and Google are read again
   name: "Refresh", protocol: AppIntentProtocol.AppIntent,
-  perform: async () => { clearCache(); Widget.reloadAll() }
+  perform: async () => {
+    hideTicked(); tidyDone(); keepCache(); setUI({ page: pagesLeft() }); Widget.reloadAll()
+    halfCache() // if iOS stops this halfway, the next redraw reads again
+    const { first, days } = monthGrid(getUI().calMonth)
+    const [t] = await Promise.all([loadTasks(true, addDays(first, days - 1)), loadEvents(first, Math.max(days, 45), true).catch(() => {})])
+    if (t.stale) Storage.remove("tasksAt") // so the widget says that Notion can't be reached
+    Widget.reloadAll()
+  }
 })
 
 // ---------------- STYLER ----------------

@@ -102,7 +102,7 @@ function Setup() {
         <Button title="Home · large" action={() => prev("systemLarge", "Home")} />
         <Button title="Tasks · medium" action={() => prev("systemMedium", "Tasks")} />
         <Button title="Tasks · large" action={() => prev("systemLarge", "Tasks")} />
-        <Button title="Calendar · large" action={() => prev("systemLarge", "Calendar")} />
+        <Button title="Calendar · medium" action={() => prev("systemMedium", "Calendar")} />
         <Button title="Styler · large" action={() => prev("systemLarge", "Styler")} />
       </Section>
       {kept ? null : about}

@@ -1,8 +1,8 @@
 // Large widget, Parameter "home": the Life Dashboard's Home on the phone. Same colours, squares and list as the dashboard, which is light only.
 import { Script, VStack, HStack, Text, Spacer, Button, Link, Image, RoundedRectangle } from "scripting"
-import { Ev, Row, getUI, todayKey, addDays, donePage, DONE_KEY } from "./lib"
-import { Data, Item, evsOn, holOn, lateDays, marksOn, chipsOn, pick, pages, monthGrid, weekPlan, shortTitle, plain, isHe } from "./home_lib"
-import { ToggleTask, Stay, CalDay, CalMonth, Page, Refresh } from "./app_intents"
+import { Ev, Row, getUI, todayKey, addDays, donePage, DONE_KEY, getFold } from "./lib"
+import { Data, Entry, Group, NAMES, ROW, MORE, HEADER, TALL, evsOn, holOn, lateDays, marksOn, chipsOn, pick, heads, layout, monthGrid, weekPlan, shortTitle, plain, isHe } from "./home_lib"
+import { ToggleTask, Stay, CalDay, CalMonth, Page, Refresh, Fold } from "./app_intents"
 
 export const HOME_BG = "#ffffff"
 const P = { bg: HOME_BG, tx: "#18181b", mut: "#71717a", more: "#63636b", line: "#dfdfe6", pri: "#1d5fd6", priCnt: "#1d4ed8", priBg: "#dde9fc", red: "#b91c1c", cnt: "#b42318", redBg: "#fde4e4", chip: "#f1f1f4", chipTx: "#3f3f46", hol: "#e8780a", box: "#c9c9cf" }
@@ -45,7 +45,6 @@ function EvLine({ e, h, line }: { e: Ev; h: number; line: boolean }) {
     <Title s={shortTitle(e.title)} color={e.hol ? P.hol : P.tx} />
   </HStack></Edge></Lined>
 }
-const lines = (items: Item[], h: number, fin = false) => items.map((x, i) => x.e ? <EvLine e={x.e} h={h} line={i > 0} /> : <TaskLine t={x.t!} h={h} line={i > 0} fin={fin} />)
 
 // One button of the list's last line. "N more" keeps its place on every page, so tapping again goes on; Back returns one page.
 function Turn({ w, to, k, end, children }: { w?: number; to: number | null; k: string; end?: boolean; children?: any }) {
@@ -53,21 +52,32 @@ function Turn({ w, to, k, end, children }: { w?: number; to: number | null; k: s
   const f = w ? { width: w, height: MORE - 1, alignment: end ? "trailing" : "leading" } : { height: MORE - 1, maxWidth: "infinity", alignment: end ? "trailing" : "center" }
   return <Button buttonStyle="plain" intent={Page({ key: k, to })}><HStack spacing={5} frame={f as any} background={P.bg}>{children}</HStack></Button>
 }
+// A group's header, as in the dashboard: a tap anywhere on it closes or opens the group. On later pages it is a name only.
+const ICONS: Record<Group, string> = { ev: "calendar", late: "clock", tasks: "checklist" }
+function GroupLine({ x, line, hh }: { x: Entry; line: boolean; hh: number }) {
+  const g = x.head!, tap = x.closed !== undefined, row = <VStack spacing={0} padding={{ leading: PAD }} frame={{ height: hh, maxWidth: "infinity" }} background={P.bg}>{line ? <Line /> : null}
+    <HStack spacing={0} padding={{ leading: 2 }} frame={{ height: hh - 1, maxWidth: "infinity" }}>
+      <Image systemName={ICONS[g]} font={10} foregroundStyle={g === "late" ? P.red : P.mut} /><Spacer frame={{ width: 6 }} />
+      <Text font={11.5} fontWeight="medium" lineLimit={1} foregroundStyle={P.chipTx} frame={{ maxWidth: "infinity", alignment: "leading" }}>{`${NAMES[g]} (${x.n})`}</Text>
+      {tap ? <Image systemName={x.closed ? "chevron.down" : "chevron.up"} font={9} foregroundStyle={P.mut} /> : null}
+    </HStack></VStack>
+  return <Button buttonStyle="plain" intent={tap ? Fold(g) : Stay({ id: g })}>{row}</Button>
+}
 // One day's list in a fixed space. What doesn't fit is one tap away: the last line turns to the next items, then back to the first.
 // On today that line also holds "Done today": a tap puts what was finished in the list's place, another tap brings the list back.
-const ROW = 26, MORE = 24, SIDE = 62, WIDE = 106
+const SIDE = 62, WIDE = 106
 type DoneT = { rows: Row[]; n: number; show: boolean }
 const More = ({ s, up }: { s: string; up: boolean }) => <HStack spacing={5}><Text font={12} fontWeight="medium" lineLimit={1} foregroundStyle={P.mut}>{s}</Text><Image systemName={up ? "chevron.up" : "chevron.down"} font={9} foregroundStyle={P.mut} /></HStack>
-function DayList({ d, k, room, none, done }: { d: Data; k: string; room: number; none: string; done: DoneT | null }) {
+function DayList({ d, k, room, none, done, hh }: { d: Data; k: string; room: number; none: string; done: DoneT | null; hh: number }) {
   const ui = getUI(), dp = done ? donePage() : 0, open = dp > 0, foot = !!done
-  const all = pick(d, k), fit = Math.max(1, Math.floor(!foot ? room / ROW : (room - MORE) / (all.length * ROW <= room ? 22 : ROW))), turns = all.length > fit, per = turns ? Math.max(1, Math.floor((room - MORE) / ROW)) : fit
-  const fper = Math.max(1, Math.floor((room - MORE) / ROW)), todo = turns ? pages(d, k, per) : [all], fin: Item[][] = []; if (open) for (let i = 0; i < Math.max(1, done!.rows.length); i += fper) fin.push(done!.rows.slice(i, i + fper).map(t => ({ t })))
-  const ps = open ? fin : todo, key = open ? DONE_KEY : "home" + k, base = open ? 1 : 0, i = Math.min(open ? dp - 1 : ui.page[key] ?? 0, ps.length - 1), last = i === ps.length - 1, rest = ps.slice(i + 1).flat(), late = open ? 0 : rest.filter(x => x.t && !x.t.done && lateDays(x.t)).length
+  const fper = Math.max(1, Math.floor((room - MORE) / ROW)), fin: Entry[][] = []; if (open) for (let i = 0; i < Math.max(1, done!.rows.length); i += fper) fin.push(done!.rows.slice(i, i + fper).map(t => ({ t })))
+  const day = layout(d, k, room, foot, getFold(), hh), ps = open ? fin : day.pages, key = open ? DONE_KEY : "home" + k, base = open ? 1 : 0, i = Math.min(open ? dp - 1 : ui.page[key] ?? 0, ps.length - 1), last = i === ps.length - 1, rest = ps.slice(i + 1).flat().filter(x => !x.head), late = open ? 0 : rest.filter(x => x.t && !x.t.done && lateDays(x.t)).length
   const more = ps.length > 1, line = more || foot, back = !open && ps.length > 2 // Done today always stands on the right, open or closed
   const tight = back && rest.length > 9 && late > 9 // no room for both lines in full
-  const h = Math.min(32, Math.floor((room - (line ? MORE : 0)) / (more ? open ? fper : per : Math.max(1, ps[0].length))))
+  const hs = ps[i].filter(x => x.head).length, n = more && open ? fper : ps[i].length - hs, h = !open && !i ? day.h : Math.min(32, Math.floor((room - hs * hh - (line ? MORE : 0)) / Math.max(1, n)))
   return <VStack spacing={0} frame={{ height: room, maxWidth: "infinity", alignment: "top" }}>
-    {ps[i].length ? lines(ps[i], h, open) : <Edge><Text font={13} foregroundStyle={P.mut} frame={{ height: Math.min(30, room), maxWidth: "infinity", alignment: "leading" }} lineLimit={1}>{none}</Text></Edge>}
+    {ps[i].length ? ps[i].map((x, j) => x.head ? <GroupLine x={x} line={j > 0} hh={hh} /> : x.e ? <EvLine e={x.e} h={h} line={j > 0} /> : <TaskLine t={x.t!} h={h} line={j > 0} fin={open} />)
+      : <Edge><Text font={13} foregroundStyle={P.mut} frame={{ height: Math.min(30, room), maxWidth: "infinity", alignment: "leading" }} lineLimit={1}>{none}</Text></Edge>}
     <Spacer />
     {line ? <Edge><Line /></Edge> : null}
     {line ? <Edge><HStack spacing={0} frame={{ height: MORE - 1, maxWidth: "infinity" }}>
@@ -85,9 +95,9 @@ function Head({ title, sel, away }: { title: string; sel: string; away: boolean 
   return <HStack spacing={0} frame={{ height: 30, maxWidth: "infinity" }}>
     <Nav n="chevron.left" d={-1} w={26} /><Text font={13.5} fontWeight="semibold" foregroundStyle={P.tx} lineLimit={1}>{title}</Text><Nav n="chevron.right" d={1} w={30} />
     <Spacer />
-    <Text font={12.5} fontWeight="semibold" foregroundStyle={P.tx} lineLimit={1}>{`${dn(sel)} ${dd(sel)}`}</Text><Spacer frame={{ width: 10 }} />
-    {away ? <Button buttonStyle="plain" intent={CalMonth(0)}><Text font={11.5} foregroundStyle={P.tx} padding={{ horizontal: 8 }} frame={{ height: 24 }} background={P.chip} clipShape={r(6)}>Today</Text></Button> : null}
-    {away ? <Spacer frame={{ width: 8 }} /> : null}
+    {away ? <Button buttonStyle="plain" intent={CalMonth(0)}><Text font={11.5} foregroundStyle={P.tx} padding={{ horizontal: 8 }} frame={{ height: 24 }} background={P.chip} clipShape={r(6)}>Today</Text></Button>
+      : <Text font={12.5} fontWeight="semibold" foregroundStyle={P.tx} lineLimit={1}>{`${dn(sel)} ${dd(sel)}`}</Text>}
+    <Button buttonStyle="plain" intent={Refresh()}><HStack frame={{ width: 34, height: 30 }} background={P.bg}><Image systemName="arrow.clockwise" font={12} foregroundStyle={P.chipTx} /></HStack></Button>
     <Link url={Script.createRunURLScheme(Script.name, sel > T ? { add: "1", day: sel } : { add: "1" })}>
       <HStack frame={{ width: 30, height: 30 }} background={P.pri} clipShape={r(15)}><Image systemName="plus" font={13} foregroundStyle="#ffffff" /></HStack></Link>
   </HStack>
@@ -102,8 +112,7 @@ function Square({ k, d, sel, w, h, evLines, over }: { k: string; d: Data; sel: s
   const { names, rest } = chipsOn(d.evs, k, evLines), side = rest > 0 && evLines === 1 // one line only: the rest stands beside the name
   const more = <Text font={10} lineLimit={1} foregroundStyle={P.more} padding={{ horizontal: side ? 0 : 2 }} frame={{ height: 13, alignment: "leading" }}>{`+${rest}`}</Text>
   const chip = (s: string) => <Text font={9.5} lineLimit={1} foregroundStyle={P.chipTx} padding={{ horizontal: 2 }} frame={{ width: w - 6 - (side ? 15 : 0), height: 13, alignment: isHe(s) ? "trailing" : "leading" }} background={isS ? P.bg : P.chip}>{plain(s)}</Text>
-  // a second tap on today reads Notion and Google again
-  return <Button buttonStyle="plain" intent={isT && isS ? Refresh() : CalDay({ which: "month", day: k })} frame={{ width: w, height: h }}>
+  return <Button buttonStyle="plain" intent={CalDay({ which: "month", day: k })} frame={{ width: w, height: h }}>
     <VStack spacing={0} frame={{ width: w, height: h }}>
       <VStack alignment="leading" spacing={1} padding={{ leading: 3, top: 2 }} frame={{ width: w, height: h - (isT ? 2 : 0), alignment: "topLeading" }} background={isS ? P.chip : P.bg}>
         <HStack spacing={!two ? 3 : marks.some(m => m.n > 9) ? 1.5 : 2} frame={{ height: 15 }}>
@@ -125,8 +134,10 @@ export function HomeWidget({ evs, rows, warn, size, done }: Data & { done?: Done
   const ui = getUI(), T = todayKey(), { weeks, first, title } = monthGrid(ui.calMonth), sel = ui.calSel ?? (ui.calMonth === 0 ? T : first), d = { evs, rows }, n = pick(d, sel).length
   const w = (size.width - 2 * PAD) / 7, space = size.height - 2 * PAD - HEAD - RULE - (warn && n ? 14 : 0)
   const fin = sel === T && done && (done.show || donePage()) ? done : null, m = fin && donePage() ? fin.rows.length : n // the open list's own length: reopening a task never changes the space
-  let plan = weekPlan(weeks, evs, sel, space, m > 3 ? 3 * ROW + MORE : Math.max(1, m) * ROW + (fin ? MORE : 0))
-  if (fin && m * ROW <= space - plan.used && m * ROW + MORE > space - plan.used) plan = weekPlan(weeks, evs, sel, space, m * ROW + MORE) // the Done today line never pushes an open task to the next page
+  // closed groups count as open here, so closing one never moves the month or the headers above it
+  const hd = size.height > 450 ? TALL : HEADER, hh = fin && donePage() ? 0 : heads(d, sel).size * hd, full = Math.max(1, m) * ROW + hh, foot = fin ? MORE : 0
+  let plan = weekPlan(weeks, evs, sel, space, Math.min(full + foot, 3 * ROW + MORE + hh))
+  if (full <= space - plan.used && full + foot > space - plan.used) plan = weekPlan(weeks, evs, sel, space, full + foot) // the Done today line never pushes an open task to the next page
   return <VStack alignment="leading" spacing={0} padding={{ vertical: PAD, trailing: PAD }}>
     <Edge><Head title={title} sel={sel} away={sel !== T || ui.calMonth !== 0} /></Edge>
     <Gap h={4} />
@@ -135,7 +146,7 @@ export function HomeWidget({ evs, rows, warn, size, done }: Data & { done?: Done
       ? <Square k={k} d={d} sel={sel} w={w} h={plan.hs[i]} evLines={plan.lines[i]} over={plan.over[i]} />
       : <Spacer frame={{ width: w, height: plan.hs[i] }} />)}</Edge>)}
     <Gap h={5} /><Edge><Line /></Edge><Gap h={2} />
-    <DayList d={d} k={sel} room={space - plan.used} none={warn || (fin ? "Nothing left for today." : "Nothing planned for this day.")} done={fin} />
+    <DayList d={d} k={sel} room={space - plan.used} none={warn || (fin ? "Nothing left for today." : "Nothing planned for this day.")} done={fin} hh={hd} />
     {warn && n ? <Edge><Text font={10.5} lineLimit={1} foregroundStyle={P.mut} frame={{ height: 14, maxWidth: "infinity", alignment: "leading" }}>{warn}</Text></Edge> : null}
   </VStack>
 }

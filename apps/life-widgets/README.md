@@ -10,9 +10,9 @@ iPhone Home Screen widgets for the [Scripting](https://scripting.fun) app: Tasks
    - **Google Calendar**: paste your calendar's "Secret address in iCal format". It stays in the phone's Keychain.
    - **iPhone Calendar**: allow access (holidays and repeating events).
    - **Styler**: paste the Styler key once (or open the key link). It unpacks the clothes photos on the phone.
-3. Add a **large** Scripting widget → Script `LifeWidgets`, Parameter `home`, `tasks`, `calendar` or `styler`.
+3. Add a **large** Scripting widget → Script `LifeWidgets`, Parameter `home` (or `calendar`, the same large widget), `tasks` or `styler`.
 
-Widgets refresh on their own when iOS allows (about every 15 to 30 minutes). On the Large calendar, tap **↻** (next to ‹ ›) to read Notion and Google again right away.
+Widgets refresh on their own when iOS allows (about every 15 to 30 minutes). On the Home widget, tap **↻** (beside ＋): ticked tasks leave the list and Notion and Google are read again right away.
 
 Holidays come from the iPhone's holiday calendar; only Jewish and Israeli days show (`notOurs` in `lib.ts`).
 
@@ -30,7 +30,7 @@ New version: raise `version` in `script.json`, run `node --experimental-strip-ty
 
 ## Home widget
 
-Large widget, same look as the Life Dashboard Home: the month, and the picked day's list under it. Beside a date, a blue box counts open tasks; on today a red box counts everything overdue, and days that are over have none (overdue rows show how late, "3d"); the first event is under it, then "+N" more. Tap a day = its list; tap its box = done (a tap on the name does nothing; it stays a minute with Undo); "N more" = the next items (the day's other events first), Back = one page back; "Done today · N" = what was finished today (Status Done and edited today), its box opens a task again, it closes by itself after two minutes; tap today again = read Notion and Google now; ＋ = add a task to the picked day. Smaller sizes with Parameter `home` show the Calendar widget. The logic is in `home_lib.ts`, the drawing in `home_widget.tsx`.
+Large widget, same look as the Life Dashboard Home: the month, and the picked day's list under it. Beside a date, a blue box counts open tasks; on today a red box counts everything overdue, and days that are over have none (overdue rows show how late, "3d"); the first event is under it, then "+N" more. Tap a day = its list; tap its box = done (a tap on the name does nothing; it stays a minute with Undo); "N more" = the next items (the day's other events first), Back = one page back; "Done today · N" = what was finished today (Status Done and edited today), its box opens a task again, it closes by itself after two minutes; ＋ = add a task to the picked day. The list has the dashboard's groups (Events, Overdue, Tasks): a tap on a header closes or opens the group, also after a refresh, and today's tasks always get rows beside the overdue ones. Smaller sizes show the week or the next event. The logic is in `home_lib.ts`, the drawing in `home_widget.tsx`.
 
 ## Styler widget
 
