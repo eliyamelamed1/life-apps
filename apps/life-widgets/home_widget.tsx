@@ -1,7 +1,7 @@
 // Large widget, Parameter "home": the Life Dashboard's Home on the phone. Same colours, squares and list as the dashboard, which is light only.
 import { Script, VStack, HStack, Text, Spacer, Button, Link, Image, RoundedRectangle } from "scripting"
 import { Ev, Row, wide, getUI, todayKey, addDays, donePage, DONE_KEY, getFold } from "./lib"
-import { Data, Entry, Group, NAMES, ROW, MORE, HEADER, TALL, evsOn, holOn, lateDays, marksOn, chipsOn, pick, heads, layout, monthGrid, weekPlan, rowH, fit, shortTitle, plain, isHe } from "./home_lib"
+import { Data, Entry, Group, NAMES, ROW, LOW, MORE, HEADER, TALL, evsOn, holOn, lateDays, marksOn, chipsOn, pick, heads, layout, monthGrid, weekPlan, rowH, fit, emWidth, shortTitle, plain, isHe } from "./home_lib"
 import { ToggleTask, Stay, CalDay, CalMonth, Page, Refresh, Fold } from "./app_intents"
 
 export const HOME_BG = "#ffffff"
@@ -109,47 +109,46 @@ function Mark({ n, red, two }: { n: number; red: boolean; two: boolean }) {
 }
 function Square({ k, d, sel, w, h, evLines }: { k: string; d: Data; sel: string; w: number; h: number; evLines: number }) {
   const isT = k === todayKey(), isS = k === sel, hol = holOn(d.evs, k).length > 0, marks = marksOn(d.rows, k), two = marks.length > 1
-  const { names, rest } = chipsOn(d.evs, k, evLines), one = rest > 0 && evLines === 1, up = one && !marks.length, side = one && !up // one line only: the rest stands by the date, or beside the name when the boxes are there
-  const more = <Text font={10} lineLimit={1} foregroundStyle={P.more} padding={{ horizontal: side ? 0 : 2 }} frame={{ height: 13, alignment: "leading" }}>{`+${rest}`}</Text>
+  const { names, rest } = chipsOn(d.evs, k, evLines), side = rest > 0 && evLines === 1 // one line only: the rest stands beside the name
+  const long = `+${rest} more`, more = <Text font={9.5} fontWeight="medium" lineLimit={1} foregroundStyle={P.more} padding={{ leading: side ? 0 : 2 }} frame={side ? { height: 13 } : { width: w - 3, height: 11, alignment: "leading" }}>{side || emWidth(long) * 9.8 > w - 5 ? `+${rest}` : long}</Text>
   const cw = w - 6 - (side ? rest > 9 ? 19 : 14 : 0)
   const chip = (s: string) => <Text font={9.5} lineLimit={1} foregroundStyle={P.chipTx} padding={{ horizontal: 2 }} frame={{ width: cw, height: 13, alignment: isHe(s) ? "trailing" : "leading" }} background={isS ? P.bg : P.chip}>{fit(plain(s), cw - 4, 9.5)}</Text>
   return <Button buttonStyle="plain" intent={CalDay({ which: "month", day: k })} frame={{ width: w, height: h }}>
     <VStack spacing={0} frame={{ width: w, height: h }}>
-      <VStack alignment="leading" spacing={1} padding={{ leading: 3, top: 2 }} frame={{ width: w, height: h - (isT ? 2 : 0), alignment: "topLeading" }} background={isS ? P.chip : P.bg}
+      <VStack alignment="leading" spacing={0} padding={{ leading: 3, top: 1 }} frame={{ width: w, height: h - (isT ? 2 : 0), alignment: "topLeading" }} background={isS ? P.chip : P.bg}
         overlay={isS && !isT ? <RoundedRectangle cornerRadius={0} stroke={{ shapeStyle: P.ring, strokeStyle: { lineWidth: 1 } }} /> : undefined}>
-        <HStack spacing={!two ? 3 : marks.some(m => m.n > 9) ? 1.5 : 2} frame={{ height: 15 }}>
+        <HStack spacing={!two ? 3 : marks.some(m => m.n > 9) ? 1.5 : 2} frame={{ height: 14 }}>
           <Text font={12} fontWeight={isT || isS || hol ? "bold" : "regular"} foregroundStyle={isT ? P.pri : hol ? P.hol : P.tx}>{dd(k)}</Text>
           {marks.map(m => <Mark n={m.n} red={m.red} two={two} />)}
           {!evLines && evsOn(d.evs, k).length ? <RoundedRectangle cornerRadius={1.5} fill={P.bar} frame={{ width: 10, height: 3 }} /> : null}
-          {up ? <Text font={9.5} lineLimit={1} foregroundStyle={P.more}>{`+${rest}`}</Text> : null}
         </HStack>
         {side ? <HStack spacing={1} frame={{ height: 13 }}>{chip(names[0])}{more}</HStack> : names.map(chip)}
-        {rest && !one ? more : null}
+        {rest && !side ? <Gap h={2} /> : null}{rest && !side ? more : null}
       </VStack>
       {isT ? <RoundedRectangle cornerRadius={0} fill={P.pri} frame={{ width: w, height: 2 }} /> : null}
     </VStack>
   </Button>
 }
 
-const HEAD = 30 + 4 + 14, RULE = 8
+const HEAD = 30 + 2 + 14, RULE = 6
 // warn = one line on what could not be read; it takes the place of "Nothing planned" on an empty day, since then we can't know. size = the widget's size in points.
 export function HomeWidget({ evs, rows, warn, size, done }: Data & { done?: DoneT; warn: string; size: { width: number; height: number } }) {
   const ui = getUI(), T = todayKey(), { weeks, first, title } = monthGrid(ui.calMonth), sel = ui.calSel ?? (ui.calMonth === 0 ? T : first), d = { evs, rows }, n = pick(d, sel).length
   const w = (size.width - 2 * PAD) / 7, space = size.height - 2 * PAD - HEAD - RULE - (warn && n ? 14 : 0)
   const fin = sel === T && done && (done.show || donePage()) ? done : null, m = fin && donePage() ? fin.rows.length : n // the open list's own length: reopening a task never changes the space
   // closed groups count as open here, so closing one never moves the month or the headers above it
-  const hd = size.height > 450 ? TALL : HEADER, hh = fin && donePage() ? 0 : heads(d, sel).size * hd, full = Math.max(1, m) * ROW + hh, foot = fin ? MORE : 0
+  const hd = size.height > 450 ? TALL : HEADER, hh = fin && donePage() ? 0 : heads(d, sel).size * hd, full = Math.max(1, m) * LOW + hh, foot = fin ? MORE : 0
   const short = size.height <= 450, min = Math.min(full + foot, 3 * ROW + MORE + hh)
   let plan = weekPlan(weeks, evs, sel, space, full + foot, min, short)
   if (short && full <= space - plan.used && full + foot > space - plan.used) plan = weekPlan(weeks, evs, sel, space, full + foot, full + foot, true) // the Done today line never pushes an open task to the next page
   return <VStack alignment="leading" spacing={0} padding={{ vertical: PAD, trailing: PAD }}>
     <Edge><Head title={title} sel={sel} away={sel !== T || ui.calMonth !== 0} /></Edge>
-    <Gap h={4} />
+    <Gap h={2} />
     <Edge>{DN.map(x => <Text font={11} foregroundStyle={P.mut} frame={{ width: w, height: 14 }}>{x}</Text>)}</Edge>
     {weeks.map((wk, i) => <Edge>{wk.map(k => k
       ? <Square k={k} d={d} sel={sel} w={w} h={plan.hs[i]} evLines={plan.lines[i]} />
       : <Spacer frame={{ width: w, height: plan.hs[i] }} />)}</Edge>)}
-    <Gap h={5} /><Edge><Line /></Edge><Gap h={2} />
+    <Gap h={4} /><Edge><Line /></Edge><Gap h={1} />
     <DayList d={d} k={sel} room={space - plan.used} none={warn || (fin ? "Nothing left for today." : "Nothing planned for this day.")} done={fin} hh={hd} />
     {warn && n ? <Edge><Text font={10.5} lineLimit={1} foregroundStyle={P.mut} frame={wide(14, "leading")}>{warn}</Text></Edge> : null}
   </VStack>

@@ -19,9 +19,9 @@ export function marksOn(rows: Row[], k: string): { n: number; red: boolean }[] {
   const open = tasksOn(rows, k).filter(t => !t.done).length, late = k === T ? lateRows(rows).filter(t => !t.done).length : 0
   return [{ n: open, red: false }, { n: late, red: true }].filter(x => x.n > 0)
 }
-// Two events: both names. Three or more: the first name, then how many are left. With one line only: the name and the rest beside it.
+// One event: its name. Several: the first one's name, and how many are left ("+2 more" on a second line; beside the name when the week has one line only).
 export function chipsOn(evs: Ev[], k: string, lines: number): { names: string[]; rest: number } {
-  const ev = evsOn(evs, k), show = !lines ? 0 : ev.length > lines ? 1 : ev.length
+  const ev = evsOn(evs, k), show = lines ? Math.min(1, ev.length) : 0
   return { names: ev.slice(0, show).map(e => shortTitle(e.title, true)), rest: show ? ev.length - show : 0 }
 }
 
@@ -46,15 +46,15 @@ export function share(n: number, ev: number, late: number, today: number): [numb
   const t = Math.min(today, Math.max(room - late, Math.ceil(room / 2))), l = Math.min(late, room - t)
   return [e, l, t]
 }
-export const ROW = 26, MORE = 23, HEADER = 18, TALL = 24 // heights: an item, the last line, a group's header, and a header on a tall widget
+export const ROW = 26, LOW = 65 / 3, MORE = 22, HEADER = 18, TALL = 20 // heights: an item, the lowest an item may get so that the whole list shows, the last line, a group's header, and a header on a tall widget
 export const rowH = (room: number, n: number) => Math.min(32, Math.floor(room * 3 / Math.max(1, n)) / 3) // the rows share the whole space, in steps of a third of a point (one pixel)
 // One day's list as pages of whole rows. foot = the last line is there anyway (Done today), hh = a header's height, h = the first page's row height.
 // Closed groups keep their header on the first page and give their rows to the groups below them only: a header never moves when it is tapped, so a second tap can't land on a task's box.
 export function layout(d: Data, k: string, room: number, foot = false, fold: Fold = {}, hh = HEADER): { pages: Entry[][]; h: number } {
   const hs = heads(d, k), gs = groupsOn(d, k), shut = (g: Group) => hs.has(g) && !!fold[g], free = room - hs.size * hh, len = (g: Group) => gs.find(x => x.g === g)?.items.length ?? 0
   const all = gs.reduce((a, x) => a + x.items.length, 0)
-  // rows get a little lower before the last line pushes one of them to the next page
-  const fits = all * ROW <= free && (!foot || all * 22 <= free - MORE), cap = fits ? all : Math.max(1, Math.floor((free - MORE) / ROW)), h = rowH(free - (foot || !fits ? MORE : 0), cap)
+  // rows get lower before one of them goes to the next page
+  const fits = all * LOW <= free - (foot ? MORE : 0), cap = fits ? all : Math.max(1, Math.floor((free - MORE) / (hh > HEADER ? LOW + 1 : ROW))), h = rowH(free - (foot || !fits ? MORE : 0), cap)
   const order: Group[] = ["ev", "late", "tasks"], cuts = (closed: Group[]): Record<Group, number> => {
     if (!closed.length) { const [ev, late, tasks] = share(cap, len("ev"), len("late"), len("tasks")); return { ev, late, tasks } }
     const x = closed[closed.length - 1], out = cuts(closed.slice(0, -1)), at = order.indexOf(x), below = order.slice(at + 1); out[x] = 0
@@ -78,16 +78,17 @@ export function monthGrid(offset: number) {
   return { weeks, first, days: dim, title: `${MF[b.getMonth()]} ${b.getFullYear()}` }
 }
 // How many event lines (0 to 2) each week gets, and its height. A day that is over keeps its names, like any other.
-// When the whole list (`all`) doesn't fit, weeks go down to one line ("name +1"), the farthest from the picked day first.
-// Only a short widget (`dots`) may go further, until `min` is left: such a week shows a small bar on its days with events, never nothing.
-export const WEEK_H = [23, 33, 47], CALM_H = 27 // CALM_H: a month with no events at all has room for taller squares
-export function weekPlan(weeks: (string | null)[][], evs: Ev[], sel: string, space: number, all: number, min: number, dots: boolean) {
+// Two lines only in a week where some day has several events. A tall widget always keeps them; the list gives the room.
+// On a `short` one, when the whole list (`all`) doesn't fit, weeks go down to one line ("name +1"), the farthest from the picked day first,
+// and then to none until `min` is left: such a week shows a small bar on its days with events, never nothing.
+export const WEEK_H = [23, 31, 45], CALM_H = 27 // CALM_H: a month with no events at all has room for taller squares
+export function weekPlan(weeks: (string | null)[][], evs: Ev[], sel: string, space: number, all: number, min: number, short: boolean) {
   const lines = weeks.map(w => Math.min(2, Math.max(...w.map(k => k ? evsOn(evs, k).length : 0))))
   const calm = !weeks.some(w => w.includes(todayKey())) && lines.every(n => !n)
-  const h = () => lines.map(n => calm ? CALM_H : WEEK_H[n]), sum = () => h().reduce((a, b) => a + b, 0)
+  const h = () => lines.map((n, i) => calm ? CALM_H : WEEK_H[n] + (n === 2 && weeks[i].includes(todayKey()) ? 1 : 0)), sum = () => h().reduce((a, b) => a + b, 0) // +1: today has a line under it
   const mine = Math.max(0, weeks.findIndex(w => w.includes(sel))), far = weeks.map((_, i) => i).sort((a, b) => Math.abs(b - mine) - Math.abs(a - mine))
-  for (const i of far) if (space - sum() < all && lines[i] > 1) lines[i] = 1
-  if (dots) for (const i of far) if (space - sum() < min && lines[i] && i !== mine) lines[i] = 0
+  if (short) for (const i of far) if (space - sum() < all && lines[i] > 1) lines[i] = 1
+  if (short) for (const i of far) if (space - sum() < min && lines[i] && i !== mine) lines[i] = 0
   return { lines, hs: h(), used: sum() }
 }
 export const isHe = (s: string) => /[\u0590-\u05FF]/.test(s.match(/\p{L}/u)?.[0] ?? "")

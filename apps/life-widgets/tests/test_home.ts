@@ -28,7 +28,7 @@ eq([t("2027-03-18"), t("2027-03-16"), t("2026-11-19"), t(T), t("2027-03-25"), t(
 // H2 event lines: 1 = name, 2 = both names, 6 = first name and +5; one line = name and the rest; holidays are not names
 const day = "2027-03-23", six = many(6, i => e(day, `1${i}:00`, "Event " + i))
 eq(H.chipsOn(six.slice(0, 1), day, 2), { names: ["Event 0"], rest: 0 }, "H2 one event")
-eq(H.chipsOn(six.slice(0, 2), day, 2), { names: ["Event 0", "Event 1"], rest: 0 }, "H2 two events")
+eq(H.chipsOn(six.slice(0, 2), day, 2), { names: ["Event 0"], rest: 1 }, "H2 two events: the first name, and one more")
 eq(H.chipsOn(six, day, 2), { names: ["Event 0"], rest: 5 }, "H2 six events")
 eq(H.chipsOn(six.slice(0, 2), day, 1), { names: ["Event 0"], rest: 1 }, "H2 two events, one line")
 eq(H.chipsOn(six, day, 0), { names: [], rest: 0 }, "H2 no line")
@@ -44,7 +44,7 @@ const FOLDS = [{}, { ev: 1 }, { late: 1 }, { tasks: 1 }, { ev: 1, late: 1 }, { e
 for (const a of [0, 1, 2, 3, 12]) for (const b of [0, 1, 5, 7, 20]) for (const c of [0, 1, 5, 40]) for (const [room, hh] of [[138, 18], [163, 18], [190, 18], [367, 24], [391, 24]]) for (const foot of [false, true]) for (const fold of FOLDS) {
   mixes++; const x = mix(a, b, c), { pages: ps, h } = H.layout(x, T, room, foot, fold, hh), hs = H.heads(x, T), items = ps.flat().filter(y => !y.head), ids = items.map(y => y.t?.id ?? y.e), shut = (g: any) => hs.has(g) && fold[g]
   const want = (shut("ev") ? 0 : a) + (shut("late") ? 0 : b) + (shut("tasks") ? 0 : c), high = (p: any[], r: number) => p.reduce((s, y) => s + (y.head ? hh : r), 0) + (ps.length > 1 || foot ? H.MORE : 0)
-  if (ids.length !== want || new Set(ids).size !== want || high(ps[0], h) > room + .01 || h < 22 || ps.slice(1).some(p => high(p, H.ROW) > room || !p.some(y => !y.head)) || c && !shut("tasks") && !ps[0].some(y => y.t && !H.isLate(y.t)) || [...hs].some(g => !ps[0].some(y => y.head === g))) bad++
+  if (ids.length !== want || new Set(ids).size !== want || high(ps[0], h) > room + .01 || h < H.LOW - .01 || ps.slice(1).some(p => high(p, H.ROW) > room || !p.some(y => !y.head)) || c && !shut("tasks") && !ps[0].some(y => y.t && !H.isLate(y.t)) || [...hs].some(g => !ps[0].some(y => y.head === g))) bad++
   const y = (l: any, g: any) => { let at = 0; for (const z of l.pages[0]) { if (z.head === g) return at; at += z.head ? hh : l.h } }
   for (const g of hs) { const f2 = { ...fold }; if (f2[g]) delete f2[g]; else f2[g] = 1; if (y({ pages: ps, h }, g) !== y(H.layout(x, T, room, foot, f2, hh), g)) moved++ }
 }
@@ -62,18 +62,18 @@ eq(H.share(4, 1, 5, 5), [1, 1, 2], "H4 today's tasks get at least as many rows a
 // H5 the month: 5 or 6 weeks, Sunday first, every day once
 for (const [off, w] of [[0, 5], [2, 6], [-1, 5], [-13, 4]] as const) { const g = H.monthGrid(off), all = g.weeks.flat().filter(Boolean); ok(g.weeks.length === w && all.length === g.days && all.every((k, i) => k === `${g.first.slice(0, 8)}${String(i + 1).padStart(2, "0")}`), `H5 ${g.title}: ${g.weeks.length} weeks, ${all.length} days`) }
 // H6 space: a day with events always shows them, also when it is over: a name in every week on a tall widget, at least a bar on a short one; the list always gets what it needs
-const SHORT = 366 - 24 - 48 - 8, LONG = 566 - 24 - 48 - 8, full = (g: any, n = 3) => g.weeks.flat().filter(Boolean).flatMap((k: string) => many(n, i => e(k, "10:00", "e" + i)))
+const SHORT = 366 - 24 - 46 - 6, LONG = 566 - 24 - 46 - 6, full = (g: any, n = 3) => g.weeks.flat().filter(Boolean).flatMap((k: string) => many(n, i => e(k, "10:00", "e" + i)))
 let low = 999, tall = 999, bare = 0
 for (const now of ["2027-03-01", "2027-03-19", "2027-03-31", "2027-05-01", "2027-05-31", "2028-02-29"]) { NOW = now + "T12:00:00+02:00"
   for (const off of [-1, 0, 1, 2]) { const g = H.monthGrid(off), sel = off ? g.first : now, p = H.weekPlan(g.weeks, full(g), sel, SHORT, 999, 102, true), q = H.weekPlan(g.weeks, full(g), sel, LONG, 999, 150, false)
-    low = Math.min(low, SHORT - p.used); tall = Math.min(tall, LONG - q.used); if (q.lines.some(n => n !== 1)) bare++
+    low = Math.min(low, SHORT - p.used); tall = Math.min(tall, LONG - q.used); if (q.lines.some(n => n !== 2)) bare++
     if (p.lines[g.weeks.findIndex(w => w.includes(sel))] < 1) bad++ } }
 ok(low >= 102, `H6 busiest months leave ${low} pt for the list on a short widget (102 needed)`); eq(bad, 0, "H6 the picked day's week keeps its event line")
-ok(tall >= 270, `H6 a tall widget leaves ${tall} pt for the list, with a name in every week`); eq(bare, 0, "H6 tall: no week without names, whatever the list needs")
+ok(tall >= 210, `H6 a tall widget leaves ${tall} pt for the list, with two lines in every week`); eq(bare, 0, "H6 tall: every week keeps its names and counts, whatever the list needs")
 NOW = "2027-03-19T12:00:00+02:00"
 { const g = H.monthGrid(0), one = [e("2027-03-02", "10:00", "old"), e("2027-03-10", "10:00", "a"), e("2027-03-10", "11:00", "b"), e(day, "10:00", "c")], L = (all: number, off = 0) => H.weekPlan(H.monthGrid(off).weeks, one, off ? H.monthGrid(off).first : T, LONG, all, 150, false).lines
-  eq([L(100), L(400)], [[1, 2, 0, 1, 0], [1, 1, 0, 1, 0]], "H6 days that passed keep their names; the second line gives way to a long list")
-  NOW = "2027-04-05T12:00:00+03:00"; eq(L(400, -1), [1, 1, 0, 1, 0], "H6 the same in a month that is over"); NOW = "2027-03-19T12:00:00+02:00"
+  eq([L(100), L(400)], [[1, 2, 0, 1, 0], [1, 2, 0, 1, 0]], "H6 days that passed keep their names; two lines only in the week that has a day with several, also beside a long list")
+  NOW = "2027-04-05T12:00:00+03:00"; eq(L(400, -1), [1, 2, 0, 1, 0], "H6 the same in a month that is over"); NOW = "2027-03-19T12:00:00+02:00"
   const s = readFileSync(new URL("../home_widget.tsx", import.meta.url), "utf8"); ok(/\{!evLines && evsOn\(d\.evs, k\)\.length \? <RoundedRectangle/.test(s) && !/\bover\b/.test(s.split("function Square")[1].split("function HomeWidget")[0]), "H6 a week without lines puts a bar on its days with events, past or not") }
 eq([H.rowH(250, 10), H.rowH(300, 2)], [25, 32], "H6 rows share the whole space")
 // H16 names in a chip: whole letters, no "…", no stub of one or two letters, and never empty
