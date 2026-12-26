@@ -89,7 +89,7 @@ eq([H.shortTitle("נסיעה לראיון Acme", true), H.shortTitle("ראיון
 { const src = (f: string) => readFileSync(new URL("../" + f, import.meta.url), "utf8")
   for (const [f, name] of [["home_widget.tsx", "<Title s={t.n}"], ["widget.tsx", "{t.n}</Text>"]] as const) { const s = src(f), tog = s.match(/<Button[^>]*intent=\{ToggleTask[\s\S]*?<\/Button>/g) ?? [], stay = s.match(/<Button[^>]*intent=\{Stay[\s\S]*?<\/Button>/g) ?? []
     ok(tog.length === 2 && tog[0].includes("checkmark.square.fill") && tog.every(x => !x.includes("t.n")) && stay.length === 1 && stay[0].includes(name), "H14 " + f + ": the box marks, the name doesn't")
-    ok(/\{t\.done \? <Button[^>]*intent=\{ToggleTask\(\{ id: t\.id, done: false/.test(s) && tog[1].includes(">Undo<"), "H14 " + f + ": Undo shows on ticked tasks only, and only unticks") }
+    ok(/\{t\.done (?:&& !fin )?\? <Button[^>]*intent=\{ToggleTask\(\{ id: t\.id, done: false/.test(s) && tog[1].includes(">Undo<"), "H14 " + f + ": Undo shows on ticked tasks only, and only unticks") }
   const before = JSON.stringify(store); await A.Stay({ id: "x" }); eq(JSON.stringify(store) === before, true, "H14 a tap on the name saves nothing") }
 // H15 Undo puts Done and the status back, also In progress, and the task returns to the saved list
 { const f0 = (globalThis as any).fetch, sent: any[] = []; let off = false
@@ -106,13 +106,13 @@ eq([H.shortTitle("נסיעה לראיון Acme", true), H.shortTitle("ראיון
 { const f0 = (globalThis as any).fetch; let notion: any = null, reads = 0, bad = 0
   ;(globalThis as any).fetch = async (u: string, o: any) => { if (/query|search/.test(u)) { reads++; throw new Error("no") } const v = JSON.parse(o.body).properties.Done.checkbox; await new Promise(r => setTimeout(r, Math.random() * 12)); notion = v; return { ok: true, json: async () => ({}) } }
   const row = { id: "q1", n: "Study", due: T, tm: null, tp: "Code", myDay: false, st: "Not started", done: false }
-  store.tasks = [row]; store.tasksAt = Date.now() - 20 * 60e3; store.tasksTo = "9999"; store.tasksRule = 3; store.ov = {}; store.want = {}
+  store.tasks = [row]; store.tasksAt = Date.now() - 20 * 60e3; store.tasksTo = "9999"; store.tasksRule = 4; store.ov = {}; store.want = {}
   await A.ToggleTask({ id: "q1", done: true, t: row }); await L.loadTasks(); eq(reads, 0, "H16 a tap on an old list doesn't read Notion again")
   for (let i = 0; i < 60; i++) { store.want = {}; const p = [true, false, true].map(async (done, k) => { await new Promise(r => setTimeout(r, k * 3)); await A.ToggleTask({ id: "q1", done, t: row }) }); await Promise.all(p); if (notion !== true) bad++ }
   eq(bad, 0, "H16 tick, undo, tick within a moment: Notion ends done, 60 of 60"); (globalThis as any).fetch = f0 }
 // H13 only open tasks count, as on the dashboard: rows shaped like the real ones (made-up names), run through the filter the widget really sends
 { const row = (n: string, due: string | null, st: string, o: any = {}) => ({ id: n, properties: { "Task name": { title: [{ plain_text: n }] }, Due: { date: due ? { start: due } : null }, Type: { select: { name: o.type ?? "Task" } }, Status: { status: { name: st } }, Done: { checkbox: !!o.done }, "My Day": { checkbox: !!o.my } } })
-  const pass = (p: any, f: any): boolean => { if (f.and) return f.and.every((x: any) => pass(p, x)); if (f.or) return f.or.some((x: any) => pass(p, x)); const v = p.properties[f.property]
+  const pass = (p: any, f: any): boolean => { if (f.and) return f.and.every((x: any) => pass(p, x)); if (f.or) return f.or.some((x: any) => pass(p, x)); if (f.timestamp) return p.last_edited_time >= f.last_edited_time.on_or_after; const v = p.properties[f.property]
     if (f.checkbox) return v.checkbox === f.checkbox.equals; if (f.status) return v.status.name === f.status.equals; const d = v.date?.start?.slice(0, 10); return !!d && (f.date.on_or_before ? d <= f.date.on_or_before : d >= f.date.on_or_after) }
   const all = [row("archived 17", "2026-12-17", "Archived", { my: true }), row("archived 22", "2026-12-22", "Archived"), row("archived 23 a", "2026-12-23", "Archived"), row("archived 23 b", "2026-12-23", "Archived"), row("open 23 a", "2026-12-23", "Not started"), row("open 23 b", "2026-12-23", "Not started"), row("open 25 a", "2026-12-25", "In progress"), row("open 25 b", "2026-12-25", "Not started"),
     row("done, box not ticked", "2026-12-24", "Done"), row("backlog", "2026-12-24", "Backlog"), row("backlog in My Day", null, "Backlog", { my: true }), row("archived in My Day", null, "Archived", { my: true }), row("ticked", "2026-12-24", "Not started", { done: true }), row("event", "2026-12-24", "Not started", { type: "Event" }), row("today", "2026-12-26", "Not started"), row("My Day", null, "Not started", { my: true }), row("tomorrow", "2026-12-27", "Not started")]
@@ -127,6 +127,31 @@ eq([H.shortTitle("נסיעה לראיון Acme", true), H.shortTitle("ראיון
   delete store.tasksRule; store.tasks = [{ id: "archived 17" }]; online = false; const off = await L.loadTasks(false); eq([off.tasks, off.stale], [[], true], "H13 a list saved under the old rule never shows, offline either")
   online = true; await L.loadTasks(true); online = false; L.clearCache(); eq((await L.loadTasks(false)).tasks.length, 7, "H13 a list saved under the new rule still shows offline")
   NOW = was; (globalThis as any).fetch = mocked }
+// H17 finished today: Status Done and edited today (local midnight), also with the box unticked; no events, archived, open or older rows
+{ const row = (n: string, st: string, ed: string, o: any = {}) => ({ id: n, last_edited_time: ed, properties: { "Task name": { title: [{ plain_text: n }] }, Due: { date: o.due ? { start: o.due } : null }, Type: { select: { name: o.type ?? "Task" } }, Status: { status: { name: st } }, Done: { checkbox: o.done ?? true }, "My Day": { checkbox: false } } })
+  const all = [row("noon", "Done", "2027-03-19T10:00:00.000Z"), row("just after midnight, box not ticked", "Done", "2027-03-18T22:05:00.000Z", { done: false }), row("yesterday", "Done", "2027-03-18T21:55:00.000Z"), row("event", "Done", "2027-03-19T09:00:00.000Z", { type: "Event" }), row("timed", "Done", "2027-03-19T09:00:00.000Z", { due: "2027-03-19T10:00:00+02:00" }), row("archived", "Archived", "2027-03-19T09:00:00.000Z"), row("open", "Not started", "2027-03-19T09:00:00.000Z", { done: false, due: T })]
+  const f0 = (globalThis as any).fetch, was = NOW; NOW = "2027-03-19T20:00:00+02:00"; let sent: any = null, off = false
+  const pass = (p: any, f: any): boolean => f.and ? f.and.every((x: any) => pass(p, x)) : f.or ? f.or.some((x: any) => pass(p, x)) : f.timestamp ? p.last_edited_time >= f.last_edited_time.on_or_after : f.status ? p.properties.Status.status.name === f.status.equals : f.checkbox ? p.properties[f.property].checkbox === f.checkbox.equals : !!p.properties.Due.date
+  ;(globalThis as any).fetch = async (_: string, o: any) => { if (off) throw new Error("offline"); const b = JSON.parse(o.body); if (o.method === "PATCH") { sent = b.properties; return { ok: true, json: async () => ({}) } } return { ok: true, json: async () => ({ results: all.filter(p => pass(p, b.filter)), has_more: false }) } }
+  delete store.doneT; store.ov = {}; store.want = {}; await L.loadTasks(true)
+  const names = () => L.doneToday().rows.map((x: any) => x.id + (x.done ? "" : " (open)"))
+  eq([names(), L.doneToday().n], [["noon", "just after midnight, box not ticked"], 2], "H17 the right two")
+  const d0 = L.doneToday().rows[0]; await A.ToggleTask({ id: "noon", done: false, t: d0 })
+  eq([sent.Done.checkbox, sent.Status.status.name], [false, "Not started"], "H17 the box opens it again in Notion"); eq([names(), L.doneToday().n], [["noon (open)", "just after midnight, box not ticked"], 1], "H17 it keeps its place, nothing moves, one less in the count")
+  eq(L.mergeTicks(store.tasks, store.ov, Date.now()).rows.map((x: any) => [x.id, x.done]), [["open", false], ["noon", false]], "H17 and it is back in the open list")
+  await A.Page({ key: "homeDone", to: 1 }); eq(names(), ["just after midnight, box not ticked"], "H17 opened again: the reopened one has left"); await A.Page({ key: "homeDone", to: 0 })
+  // the first tick of the day: counted, but the line waits until the ticked task leaves the list
+  store.doneT = null; const op = { ...store.tasks.find((x: any) => x.id === "open"), done: false }; await A.ToggleTask({ id: "open", done: true, t: op })
+  eq([L.doneToday(["open"]).show, L.doneToday(["open"]).n, L.doneToday().show], [false, 1, true], "H17 a first tick moves nothing"); await A.ToggleTask({ id: "open", done: false, t: { ...op, done: true } }); eq([L.doneToday().n, L.doneToday().show], [0, false], "H17 undone: no line")
+  off = true; await A.ToggleTask({ id: "open", done: true, t: op }); eq(L.doneToday().n, 0, "H17 not saved in Notion: not counted"); off = false
+  store.doneT = { day: "2027-03-18", list: [d0], re: {} }; eq(L.doneToday().n, 0, "H17 a new day starts empty")
+  // it closes by itself, and an old open mark never opens it again; undo of In progress comes back too
+  store.doneT = { day: T, list: [d0, { ...op, id: "p" }], re: {} }; await A.Page({ key: "homeDone", to: 1 }); eq(L.donePage(), 1, "H17 open"); NOW = "2027-03-19T20:01:30+02:00"; await A.ToggleTask({ id: "p", done: false, t: { ...op, id: "p", st: "In progress", done: true } }); eq(sent.Status.status.name, "In progress", "H17 an In progress task comes back as it was")
+  NOW = "2027-03-19T20:03:00+02:00"; eq(L.donePage(), 1, "H17 a tap in the list keeps it open"); NOW = "2027-03-19T20:03:31+02:00"; eq(L.donePage(), 0, "H17 closed two minutes after the last tap")
+  store.doneT = null; await A.ToggleTask({ id: "open", done: true, t: op }); eq(L.donePage(), 0, "H17 ticking a task never opens the list"); NOW = "2027-03-19T20:00:00+02:00"
+  // a read that began before a tap doesn't bring the old state back
+  { store.want = {}; store.doneT = null; await L.loadTasks(true); const p = L.loadTasks(true); L.setWant("noon", false, Date.now()); L.tickDone("noon", false); L.setWant("new", true, Date.now()); L.tickDone("new", true, { ...op, id: "new" }); await p; eq([names(), L.doneToday().n], [["new", "noon (open)", "just after midnight, box not ticked"], 2], "H17 taps win over a slower read") }
+  await A.Page({ key: "homeDone", to: 1 }); await A.CalDay({ which: "month", day: "2027-03-25" }); eq(L.getUI().page.homeDone ?? 0, 0, "H17 another day closes it"); NOW = was; (globalThis as any).fetch = f0; store.ov = {}; store.want = {} }
 // H12 every widget colours overdue the same way: the name stays plain, only "3d" is red, and the counts come from marksOn
 { const hw = readFileSync(new URL("../home_widget.tsx", import.meta.url), "utf8"), w = readFileSync(new URL("../widget.tsx", import.meta.url), "utf8")
   ok(/<Title s=\{t\.n\} color=\{t\.done \? P\.mut : P\.tx\}/.test(hw) && /`\$\{late\}d`/.test(hw), "H12 Home: plain name, red days")

@@ -101,7 +101,7 @@ function toTask(p: any): Task {
 }
 // What counts as open, the same as the dashboard. Done alone isn't enough: archived rows often keep it unticked.
 const OPEN = { or: [{ property: "Status", status: { equals: "Not started" } }, { property: "Status", status: { equals: "In progress" } }] }
-const RULE = 3 // 3: tasks carry their status too. raise it when the rule above changes, so a list saved under the old rule is dropped
+const RULE = 4 // 3: tasks carry their status too. 4: what was finished today is read too. raise it when the rule above changes, so a list saved under the old rule is dropped
 // Taps re-draw from cache (instant); Notion is re-read at most every 5 min.
 const FRESH = 5 * 60e3
 // A tap redraws from what is saved: reading Notion or Google again at that moment would delay the tick and could move the rows under the finger.
@@ -116,7 +116,7 @@ export const tasksFrom = () => { const at = Storage.get<number>("tasksOk"); if (
 // to = the last day a widget needs (a month further ahead reads further)
 export async function loadTasks(force = false, to = ""): Promise<{ tasks: Task[]; stale: boolean; err?: string }> {
   const old = Storage.get<number>("tasksRule")
-  if (old !== RULE) { for (const k of old === 2 ? ["tasksAt"] : ["tasks", "tasksAt", "tasksOk"]) Storage.remove(k); Storage.set("tasksRule", RULE) }
+  if (old !== RULE) { for (const k of old && old > 1 ? ["tasksAt"] : ["tasks", "tasksAt", "tasksOk"]) Storage.remove(k); Storage.set("tasksRule", RULE) }
   const at = Storage.get<number>("tasksAt"), cached = Storage.get<Task[]>("tasks")
   if (!force && cached && at && Date.now() - at < FRESH && (!to || (Storage.get<string>("tasksTo") ?? "") >= to)) return { tasks: cached, stale: false }
   try {
@@ -133,11 +133,41 @@ export async function loadTasks(force = false, to = ""): Promise<{ tasks: Task[]
       out.push(...res.results.filter((p: any) => !isEvPage(p)).map(toTask)); cursor = res.has_more ? res.next_cursor : undefined
     } while (cursor && out.length < 300)
     return out }
-    const out = await withTimeout(read(), READ_MS)
+    const [out] = await withTimeout(Promise.all([read(), withTimeout(readDone(), 5e3).catch(() => {})]), READ_MS)
     Storage.set("tasks", out); Storage.set("tasksAt", Date.now()); Storage.set("tasksOk", Date.now()); Storage.set("tasksTo", horizon); Storage.remove("taskErr"); return { tasks: out, stale: false }
   } catch (e: any) { const err = String(e?.message ?? e); Storage.set("taskErr", err); return { tasks: Storage.get<Task[]>("tasks") ?? [], stale: true, err } }
 }
 // st = the status it had, so undo puts back In progress too
+// ---------- finished today ----------
+// Notion keeps no completion date, so this is Status Done and edited today (as on the dashboard): an old finished task that was edited today counts too.
+// Events are left out. re = reopened from this list: they keep their place in it, unticked, until it is opened again.
+type Done = { day: string; list: Task[]; re: Record<string, 1> }
+const getDone = (): Done => { const d = Storage.get<Done>("doneT"); return d?.day === todayKey() ? d : { day: todayKey(), list: [], re: {} } }
+async function readDone() {
+  const res: any = await notion(`data_sources/${await tasksDs()}/query`, "POST", { page_size: 100,
+    filter: { and: [{ property: "Status", status: { equals: "Done" } }, { timestamp: "last_edited_time", last_edited_time: { on_or_after: new Date(todayKey() + "T00:00:00").toISOString() } }] },
+    sorts: [{ timestamp: "last_edited_time", direction: "descending" }] })
+  const old = getDone(), open = donePage() > 0, want = (t: Task) => getWant(t.id)?.done, st = (id: string) => old.list.find(t => t.id === id)?.st
+  const now: Task[] = res.results.filter((p: any) => !isEvPage(p) && prop(p, "Type")?.select?.name !== "Event").map((p: any) => ({ ...toTask(p), st: st(p.id) })), has = (l: Task[], t: Task) => l.some(x => x.id === t.id)
+  // taps made while this was being read win; an open list keeps its order, so nothing moves under the finger
+  const kept = old.list.filter(t => open ? has(now, t) || old.re[t.id] || want(t) : want(t) && !has(now, t)), list = [...kept, ...now.filter(t => !has(kept, t))]
+  Storage.set("doneT", { day: todayKey(), list, re: Object.fromEntries(list.filter(t => want(t) === false || (open && old.re[t.id] && !want(t))).map(t => [t.id, 1])) })
+}
+// The list closes by itself two minutes after the last tap in it, so it never hides the open tasks for the rest of the day.
+export const DONE_KEY = "homeDone", DONE_MS = 2 * 60e3 // page 0 = closed, 1 = the first page
+export const touchDone = () => Storage.set("doneAt", Date.now())
+export const doneUntil = () => (Storage.get<number>("doneAt") ?? 0) + DONE_MS
+export const donePage = () => Date.now() < doneUntil() && getDone().list.length ? getUI().page[DONE_KEY] ?? 0 : 0
+export function tickDone(id: string, done: boolean, t?: Task) {
+  const d = getDone(); if (done) { delete d.re[id]; if (t?.id && !d.list.some(x => x.id === id)) d.list.unshift(t) } else if (d.list.some(x => x.id === id)) d.re[id] = 1
+  Storage.set("doneT", d)
+}
+export const tidyDone = () => { const d = getDone(); Storage.set("doneT", { ...d, list: d.list.filter(t => !d.re[t.id]), re: {} }) }
+// here = the ticked tasks that still stand in the open list, with Undo. show: the line appears only once one has left it, so a first tick moves nothing.
+export function doneToday(here: string[] = []): { rows: Row[]; n: number; show: boolean } {
+  const d = getDone(), rows = d.list.map(t => ({ ...t, done: !d.re[t.id] })), fin = rows.filter(t => t.done)
+  return { rows, n: fin.length, show: fin.some(t => !here.includes(t.id)) }
+}
 export async function setDone(id: string, done: boolean, st?: string) {
   await notion(`pages/${id}`, "PATCH", { properties: { "Done": { checkbox: done }, "Status": { status: { name: done ? "Done" : st ?? "Not started" } } } })
 }

@@ -1,6 +1,6 @@
 // Home-screen widget. Parameter "home" (large) = the dashboard's Home, "calendar" = Calendar widget, "styler" = Styler outfit picker, anything else = Tasks widget.
 import { Widget, Script, VStack, HStack, Text, Spacer, Button, Link, Image, Circle, RoundedRectangle } from "scripting"
-import { C, TOPICS, Row, Ev, loadTasks, loadEvents, evWarn, tasksFrom, getUI, getOv, setOv, mergeTicks, todayKey, addDays, dayLabel, shortDate, headDate, ymd } from "./lib"
+import { C, TOPICS, Row, Ev, loadTasks, loadEvents, evWarn, tasksFrom, getUI, getOv, setOv, mergeTicks, todayKey, addDays, dayLabel, shortDate, headDate, ymd, doneToday, donePage, doneUntil } from "./lib"
 import { ToggleTask, Stay, SetTab, Page, CalDay, CalMonth, Refresh } from "./app_intents"
 import { HomeWidget, HOME_BG } from "./home_widget"
 import { monthGrid, marksOn, lateDays } from "./home_lib"
@@ -254,11 +254,11 @@ async function homeView() {
   const { first, days } = monthGrid(getUI().calMonth)
   const [evs, { rows, err }] = await Promise.all([loadEvents(first, Math.max(days, 45)), taskRows(addDays(first, days - 1))]), at = tasksFrom()
   const warn = !err ? evWarn() : err.includes("No Notion token") ? "Not connected. Open LifeWidgets → Save and test" : "Can't reach Notion" + (at ? ` · tasks from ${at}` : "")
-  return <HomeWidget evs={evs} rows={rows} warn={warn} size={{ width: Widget.displaySize?.width ?? 338, height: Widget.displaySize?.height ?? 354 }} />
+  return <HomeWidget evs={evs} rows={rows} done={doneToday(rows.filter(t => t.done).map(t => t.id))} warn={warn} size={{ width: Widget.displaySize?.width ?? 338, height: Widget.displaySize?.height ?? 354 }} />
 }
 async function main() {
   if (isStyler) { Widget.present(<VStack widgetBackground={{ light: STYLER_BG, dark: STYLER_BG }}>{StylerWidget()}</VStack>, { reloadPolicy: { policy: "never" } } as any); return }
   const view = isHome ? await homeView() : isCal ? await CalendarWidget() : await TasksWidget()
-  Widget.present(<VStack widgetBackground={{ light: isHome ? HOME_BG : C.bg, dark: isHome ? HOME_BG : C.bg }}>{view}</VStack>, { reloadPolicy: { policy: "after", date: new Date(Math.min(Date.now() + 15 * 60e3, new Date(addDays(T, 1) + "T00:00:30").getTime(), NEXT_HIDE ? NEXT_HIDE + 500 : Infinity)) } })
+  Widget.present(<VStack widgetBackground={{ light: isHome ? HOME_BG : C.bg, dark: isHome ? HOME_BG : C.bg }}>{view}</VStack>, { reloadPolicy: { policy: "after", date: new Date(Math.min(Date.now() + 15 * 60e3, new Date(addDays(T, 1) + "T00:00:30").getTime(), NEXT_HIDE ? NEXT_HIDE + 500 : Infinity, isHome && donePage() ? doneUntil() + 500 : Infinity)) } })
 }
 main()

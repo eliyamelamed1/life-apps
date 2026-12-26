@@ -1,6 +1,6 @@
 // Widget taps run here, in the background. The app never opens.
 import { AppIntentManager, AppIntentProtocol, Widget } from "scripting"
-import { getOv, setOv, setDone, getUI, setUI, clearCache, keepCache, getWant, setWant, withTimeout } from "./lib"
+import { getOv, setOv, setDone, getUI, setUI, clearCache, keepCache, tickDone, tidyDone, touchDone, donePage, DONE_KEY, getWant, setWant, withTimeout } from "./lib"
 import { select, setTab, reset, random, toggleFav, rate, isBasic, Tab, lookKey } from "./styler_lib"
 import { getSt, setSt, scorer } from "./styler_store"
 
@@ -10,8 +10,9 @@ export const ToggleTask = AppIntentManager.register({
     const at = Date.now(), ov = getOv(); ov[id] = { done, at, t }; setOv(ov)   // show the tick right away
     setWant(id, done, at) // last tap's wish; redraws never prune it
     keepCache()
+    const { done: _, ...task } = t ?? {}; if (donePage()) touchDone(); tickDone(id, done, task)
     Widget.reloadAll() // the ticked task keeps its place, with Undo on it; the widget redraws by itself when that time is over (NEXT_HIDE)
-    const { done: _, ...task } = t ?? {}, saved = (f: (l: any[]) => any[]) => Storage.set("tasks", f((Storage.get<any[]>("tasks") ?? []).filter(x => x.id !== id)))
+    const saved = (f: (l: any[]) => any[]) => Storage.set("tasks", f((Storage.get<any[]>("tasks") ?? []).filter(x => x.id !== id)))
     try {
       for (let v = done; ;) { // tapped again meanwhile with the other value: go on until Notion holds the last tap
         await withTimeout(setDone(id, v, task.st), 10e3)
@@ -19,7 +20,7 @@ export const ToggleTask = AppIntentManager.register({
       // Notion has it: the saved list follows, so an old state can't come back when the phone is offline later
       const now = getWant(id)?.done ?? done
       saved(l => now || !task.id ? l : [...l, task])
-    } catch (e) { Storage.remove("tasksAt"); const o = getOv(); if (o[id]?.at === at) { if (done) delete o[id]; else o[id] = { done: true, at: Date.now(), t }; setOv(o) } } // not saved: show what Notion still has
+    } catch (e) { Storage.remove("tasksAt"); tickDone(id, !done, task); const o = getOv(); if (o[id]?.at === at) { if (done) delete o[id]; else o[id] = { done: true, at: Date.now(), t }; setOv(o) } } // not saved: show what Notion still has
     Widget.reloadAll()
   }
 })
@@ -34,7 +35,7 @@ export const SetTab = AppIntentManager.register({
 })
 export const Page = AppIntentManager.register({
   name: "Page", protocol: AppIntentProtocol.AppIntent,
-  perform: async ({ key, to }: { key: string; to: number }) => { const ui = getUI(); setUI({ page: { ...ui.page, [key]: Math.max(0, to) } }); Widget.reloadAll() }
+  perform: async ({ key, to }: { key: string; to: number }) => { const ui = getUI(); if (key === DONE_KEY) { if (!donePage()) tidyDone(); touchDone() } setUI({ page: { ...ui.page, [key]: Math.max(0, to) } }); Widget.reloadAll() }
 })
 // The big Home widget starts each day's list from the top again when another day or month opens
 const pagesLeft = () => Object.fromEntries(Object.entries(getUI().page).filter(([k]) => !k.startsWith("home")))
