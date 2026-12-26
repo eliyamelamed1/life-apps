@@ -39,12 +39,18 @@ ov = { b: { done: true, at: now - 16 * 60e3, t: task("b") } }
 m = L.mergeTicks([task("a"), task("b")], ov, now)
 ok(!ov.b && m.changed && ids(m.rows) === "a,b", "K7 stale tick (15 min) dropped, Notion wins")
 // K8 several ticks: soonest hide time, counts of open only
-ov = { b: { done: true, at: now - 1000, t: task("b") }, c: { done: true, at: now - 3000, t: task("c") }, d: { done: true, at: now - U - 5, t: task("d") } }
+ov = { b: { done: true, at: now - 1000, t: task("b") }, c: { done: true, at: now - 3000, t: task("c") }, d: { done: true, at: now - U - 5, t: task("d"), hid: true } }
 m = L.mergeTicks([task("a"), task("b"), task("c"), task("d")], ov, now)
-ok(ids(m.rows) === "a,b✓,c✓" && m.nextHide === now - 3000 + U, "K8 two in undo time, one hidden; next hide is the earliest")
+ok(ids(m.rows) === "a,b✓,c✓" && m.nextHide === now - 1000 + U, "K8 two in undo time, one hidden; they leave together, after the last tick")
 ok(m.rows.filter(r => !r.done).length === 1, "K8 open count = 1 (what the header shows)")
+// K8b ticking another task never moves the list: one ticked 65 s ago (the redraw was late) keeps its place; one that already left stays away
+ov = { a: { done: true, at: now - U - 5e3, t: task("a") }, b: { done: true, at: now, t: task("b") } }
+m = L.mergeTicks([task("a"), task("b"), task("c")], ov, now)
+ok(ids(m.rows) === "a✓,b✓,c" && m.nextHide === now + U, "K8b nothing moves on the next tick: " + ids(m.rows))
+ov = { a: { done: true, at: now - U - 5e3, t: task("a") } }; L.mergeTicks([task("a"), task("b")], ov, now - 4e3); ov.b = { done: true, at: now, t: task("b") }
+ok(ids(L.mergeTicks([task("a"), task("b"), task("c")], ov, now).rows) === "b✓,c", "K8b a task that left doesn't come back")
 // K9 screenshot case: overdue 2 open + 2 ticked long ago, today 2 open + 1 ticked → counts 2 and 2, rows 2 and 2
-ov = { x: { done: true, at: now - 60e3, t: task("x", "2026-12-15") }, y: { done: true, at: now - 60e3, t: task("y", "2026-12-15") }, z: { done: true, at: now - 60e3, t: task("z") } }
+ov = { x: { done: true, at: now - U - 9e3, t: task("x", "2026-12-15") }, y: { done: true, at: now - U - 9e3, t: task("y", "2026-12-15") }, z: { done: true, at: now - U - 9e3, t: task("z") } }
 m = L.mergeTicks([task("o1", "2026-12-15"), task("o2", "2026-12-15"), task("t1"), task("t2"), task("x", "2026-12-15"), task("y", "2026-12-15"), task("z")], ov, now)
 ok(ids(m.rows) === "o1,o2,t1,t2", "K9 screenshot case shows only the 4 open tasks: " + ids(m.rows))
 // K10 no ticks: rows unchanged, nothing saved

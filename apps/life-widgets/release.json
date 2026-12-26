@@ -1,29 +1,29 @@
 {
- "version": "1.7.0",
+ "version": "1.8.0",
  "files": {
   "app_intents.tsx": {
-   "len": 5085,
-   "sum": "4ac1077fb3806"
+   "len": 5454,
+   "sum": "7d42e79408621"
   },
   "home_lib.ts": {
    "len": 6616,
    "sum": "146733169baa39"
   },
   "home_widget.tsx": {
-   "len": 11504,
-   "sum": "1633f51e6d48cf"
+   "len": 12853,
+   "sum": "13a959fdb8ed65"
   },
   "index.tsx": {
    "len": 10167,
    "sum": "15a8330b3b694a"
   },
   "lib.ts": {
-   "len": 23686,
-   "sum": "190c61196ba2d9"
+   "len": 26490,
+   "sum": "c8fbe290b2ab"
   },
   "script.json": {
    "len": 752,
-   "sum": "de2fca16f68aa"
+   "sum": "1016787557eaff"
   },
   "styler_assets.ts": {
    "len": 1155907,
@@ -58,8 +58,8 @@
    "sum": "afaf96af41152"
   },
   "widget.tsx": {
-   "len": 20425,
-   "sum": "40e9aaa996e50"
+   "len": 21108,
+   "sum": "12cde4b7f1ecaa"
   }
  }
 }

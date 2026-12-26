@@ -2,7 +2,7 @@
 import { Script, VStack, HStack, Text, Spacer, Button, Link, Image, RoundedRectangle } from "scripting"
 import { Ev, Row, getUI, todayKey, addDays } from "./lib"
 import { Data, Item, evsOn, holOn, lateDays, marksOn, chipsOn, pick, pages, monthGrid, weekPlan, shortTitle, plain, isHe } from "./home_lib"
-import { ToggleTask, CalDay, CalMonth, Page, Refresh } from "./app_intents"
+import { ToggleTask, Stay, CalDay, CalMonth, Page, Refresh } from "./app_intents"
 
 export const HOME_BG = "#ffffff"
 const P = { bg: HOME_BG, tx: "#18181b", mut: "#71717a", more: "#63636b", line: "#dfdfe6", pri: "#1d5fd6", priCnt: "#1d4ed8", priBg: "#dde9fc", red: "#b91c1c", cnt: "#b42318", redBg: "#fde4e4", chip: "#f1f1f4", chipTx: "#3f3f46", hol: "#e8780a", box: "#c9c9cf" }
@@ -13,32 +13,36 @@ const r = (cornerRadius: number) => ({ type: "rect", cornerRadius }) as any
 
 // The solid backgrounds on rows and arrows make the whole area take the tap, not only the letters.
 // ---- rows: the left 44 pt hold the time, or the tick box and topic, so all names start on one line ----
-const LEAD = 44
+// Rows start at the widget's own edge, so the tick box can take taps from there too: BOX wide, the whole row high.
+const LEAD = 44, PAD = 12, BOX = PAD + 24
+const Edge = ({ children }: any) => <HStack spacing={0} padding={{ leading: PAD }} frame={{ maxWidth: "infinity", alignment: "leading" }}>{children}</HStack>
 const Line = () => <RoundedRectangle cornerRadius={0} fill={P.line} frame={{ height: 1, maxWidth: "infinity" }} />
 const Gap = ({ h }: { h: number }) => <Spacer frame={{ height: h }} />
 const Title = ({ s, color }: { s: string; color: string }) => <Text font={13} lineLimit={1} foregroundStyle={color} frame={{ maxWidth: "infinity", alignment: "leading" }}>{plain(s)}</Text>
 function Lined({ h, line, children }: any) {
-  return <VStack spacing={0} frame={{ height: h, maxWidth: "infinity" }}>{line ? <Line /> : null}<HStack spacing={6} frame={{ height: h - 1, maxWidth: "infinity" }} background={P.bg}>{children}</HStack></VStack>
+  return <VStack spacing={0} frame={{ height: h, maxWidth: "infinity" }}>{line ? <Edge><Line /></Edge> : null}<HStack spacing={0} frame={{ height: h - 1, maxWidth: "infinity" }} background={P.bg}>{children}</HStack></VStack>
 }
+// The box marks it. A tap anywhere else on the row does nothing; a ticked task shows Undo.
 function TaskLine({ t, h, line }: { t: Row; h: number; line: boolean }) {
-  const late = t.done ? 0 : lateDays(t)
-  return <Button buttonStyle="plain" intent={ToggleTask({ id: t.id, done: !t.done, t })}>
-    <Lined h={h} line={line}>
-      <HStack spacing={7} frame={{ width: LEAD, alignment: "leading" }}>
-        <Image systemName={t.done ? "checkmark.square.fill" : "square"} font={13.5} foregroundStyle={t.done ? P.pri : P.box} />
-        <Text font={12.5}>{EMO[t.tp] ?? "📌"}</Text>
-      </HStack>
+  const late = t.done ? 0 : lateDays(t), top = line ? <Line /> : null, end = { height: h - 1, maxWidth: "infinity" } as const
+  return <HStack spacing={0} frame={{ height: h, maxWidth: "infinity" }}>
+    <Button buttonStyle="plain" intent={ToggleTask({ id: t.id, done: !t.done, t })}>
+      <VStack spacing={0} padding={{ leading: PAD }} frame={{ width: BOX, height: h }} background={P.bg}>{top}<HStack frame={{ ...end, alignment: "leading" }}><Image systemName={t.done ? "checkmark.square.fill" : "square"} font={15} foregroundStyle={t.done ? P.pri : P.box} /></HStack></VStack>
+    </Button>
+    <Button buttonStyle="plain" intent={Stay({ id: t.id })}><VStack spacing={0} frame={{ height: h, maxWidth: "infinity" }} background={P.bg}>{top}<HStack spacing={6} frame={end}>
+      <Text font={12.5} frame={{ width: PAD + LEAD - BOX, alignment: "leading" }}>{EMO[t.tp] ?? "📌"}</Text>
       <Title s={t.n} color={t.done ? P.mut : P.tx} />
       {late ? <Text font={11.5} fontWeight="semibold" lineLimit={1} foregroundStyle={P.red} frame={{ width: late > 999 ? 40 : late > 99 ? 32 : 24, alignment: "trailing" }}>{`${late}d`}</Text> : null}
-    </Lined>
-  </Button>
+    </HStack></VStack></Button>
+    {t.done ? <Button buttonStyle="plain" intent={ToggleTask({ id: t.id, done: false, t })}><VStack spacing={0} frame={{ width: 52, height: h }} background={P.bg}>{top}<Text font={12.5} fontWeight="semibold" lineLimit={1} foregroundStyle={P.pri} frame={{ ...end, alignment: "trailing" }}>Undo</Text></VStack></Button> : null}
+  </HStack>
 }
 function EvLine({ e, h, line }: { e: Ev; h: number; line: boolean }) {
-  return <Lined h={h} line={line}>
+  return <Lined h={h} line={line}><Edge><HStack spacing={6} frame={{ maxWidth: "infinity" }}>
     {e.hol ? <Text font={12} foregroundStyle={P.hol} frame={{ width: LEAD }}>✦</Text>
       : <HStack spacing={0} padding={{ leading: 5 }} frame={{ width: LEAD, height: 17, alignment: "leading" }} background={P.chip} clipShape={r(5)}><Text font={e.tm ? 11 : 10} fontDesign={e.tm ? "monospaced" : "default"} lineLimit={1} foregroundStyle={P.chipTx}>{e.tm ? e.tm.replace(/^0/, "") : "All day"}</Text></HStack>}
     <Title s={shortTitle(e.title)} color={e.hol ? P.hol : P.tx} />
-  </Lined>
+  </HStack></Edge></Lined>
 }
 const lines = (items: Item[], h: number) => items.map((x, i) => x.e ? <EvLine e={x.e} h={h} line={i > 0} /> : <TaskLine t={x.t!} h={h} line={i > 0} />)
 
@@ -55,14 +59,14 @@ function DayList({ d, k, room, none }: { d: Data; k: string; room: number; none:
   const ps = turns ? pages(d, k, per) : [all], key = "home" + k, i = Math.min(getUI().page[key] ?? 0, ps.length - 1), last = i === ps.length - 1, rest = ps.slice(i + 1).flat(), late = rest.filter(x => x.t && !x.t.done && lateDays(x.t)).length
   const h = Math.min(32, Math.floor((room - (turns ? MORE : 0)) / (turns ? per : Math.max(1, all.length))))
   return <VStack spacing={0} frame={{ height: room, maxWidth: "infinity", alignment: "top" }}>
-    {all.length ? lines(ps[i], h) : <Text font={13} foregroundStyle={P.mut} frame={{ height: Math.min(30, room), maxWidth: "infinity", alignment: "leading" }} lineLimit={1}>{none}</Text>}
+    {all.length ? lines(ps[i], h) : <Edge><Text font={13} foregroundStyle={P.mut} frame={{ height: Math.min(30, room), maxWidth: "infinity", alignment: "leading" }} lineLimit={1}>{none}</Text></Edge>}
     <Spacer />
-    {turns ? <Line /> : null}
-    {turns ? <HStack spacing={0} frame={{ height: MORE - 1, maxWidth: "infinity" }}>
+    {turns ? <Edge><Line /></Edge> : null}
+    {turns ? <Edge><HStack spacing={0} frame={{ height: MORE - 1, maxWidth: "infinity" }}>
       {ps.length > 2 ? <Turn w={62} to={i ? i - 1 : null} k={key}><Image systemName="chevron.left" font={9} foregroundStyle={P.mut} /><Text font={12} fontWeight="medium" foregroundStyle={P.mut}>Back</Text></Turn> : null}
       <Turn to={last ? 0 : i + 1} k={key}><Text font={12} fontWeight="medium" foregroundStyle={P.mut}>{last ? "To the top" : `${rest.length} more${late ? ` · ${late} overdue` : ""}`}</Text><Image systemName={last ? "chevron.up" : "chevron.down"} font={9} foregroundStyle={P.mut} /></Turn>
       {ps.length > 2 ? <Spacer frame={{ width: 62 }} /> : null}
-    </HStack> : null}
+    </HStack></Edge> : null}
   </VStack>
 }
 
@@ -107,21 +111,21 @@ function Square({ k, d, sel, w, h, evLines, over }: { k: string; d: Data; sel: s
   </Button>
 }
 
-const PAD = 12, HEAD = 30 + 4 + 14, RULE = 8
+const HEAD = 30 + 4 + 14, RULE = 8
 // warn = one line on what could not be read; it takes the place of "Nothing planned" on an empty day, since then we can't know. size = the widget's size in points.
 export function HomeWidget({ evs, rows, warn, size }: Data & { warn: string; size: { width: number; height: number } }) {
   const ui = getUI(), T = todayKey(), { weeks, first, title } = monthGrid(ui.calMonth), sel = ui.calSel ?? (ui.calMonth === 0 ? T : first), d = { evs, rows }, n = pick(d, sel).length
   const w = (size.width - 2 * PAD) / 7, space = size.height - 2 * PAD - HEAD - RULE - (warn && n ? 14 : 0)
   const plan = weekPlan(weeks, evs, sel, space, n > 3 ? 3 * ROW + MORE : Math.max(1, n) * ROW)
-  return <VStack alignment="leading" spacing={0} padding={PAD}>
-    <Head title={title} sel={sel} away={sel !== T || ui.calMonth !== 0} />
+  return <VStack alignment="leading" spacing={0} padding={{ vertical: PAD, trailing: PAD }}>
+    <Edge><Head title={title} sel={sel} away={sel !== T || ui.calMonth !== 0} /></Edge>
     <Gap h={4} />
-    <HStack spacing={0}>{DN.map(x => <Text font={11} foregroundStyle={P.mut} frame={{ width: w, height: 14 }}>{x}</Text>)}</HStack>
-    {weeks.map((wk, i) => <HStack spacing={0}>{wk.map(k => k
+    <Edge>{DN.map(x => <Text font={11} foregroundStyle={P.mut} frame={{ width: w, height: 14 }}>{x}</Text>)}</Edge>
+    {weeks.map((wk, i) => <Edge>{wk.map(k => k
       ? <Square k={k} d={d} sel={sel} w={w} h={plan.hs[i]} evLines={plan.lines[i]} over={plan.over[i]} />
-      : <Spacer frame={{ width: w, height: plan.hs[i] }} />)}</HStack>)}
-    <Gap h={5} /><Line /><Gap h={2} />
+      : <Spacer frame={{ width: w, height: plan.hs[i] }} />)}</Edge>)}
+    <Gap h={5} /><Edge><Line /></Edge><Gap h={2} />
     <DayList d={d} k={sel} room={space - plan.used} none={warn || "Nothing planned for this day."} />
-    {warn && n ? <Text font={10.5} lineLimit={1} foregroundStyle={P.mut} frame={{ height: 14, maxWidth: "infinity", alignment: "leading" }}>{warn}</Text> : null}
+    {warn && n ? <Edge><Text font={10.5} lineLimit={1} foregroundStyle={P.mut} frame={{ height: 14, maxWidth: "infinity", alignment: "leading" }}>{warn}</Text></Edge> : null}
   </VStack>
 }

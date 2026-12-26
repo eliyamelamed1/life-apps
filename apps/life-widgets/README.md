@@ -14,6 +14,8 @@ iPhone Home Screen widgets for the [Scripting](https://scripting.fun) app: Tasks
 
 Widgets refresh on their own when iOS allows (about every 15 to 30 minutes). On the Large calendar, tap **↻** (next to ‹ ›) to read Notion and Google again right away.
 
+Holidays come from the iPhone's holiday calendar; only Jewish and Israeli days show (`notOurs` in `lib.ts`).
+
 No tokens, ids or addresses live in this code.
 
 ## Updates
@@ -28,7 +30,7 @@ New version: raise `version` in `script.json`, run `node --experimental-strip-ty
 
 ## Home widget
 
-Large widget, same look as the Life Dashboard Home: the month, and the picked day's list under it. Beside a date, a blue box counts open tasks; on today a red box counts everything overdue, and days that are over have none (overdue rows show how late, "3d"); the first event is under it, then "+N" more. Tap a day = its list; tap a task = done; "N more" = the next items (the day's other events first), Back = one page back; tap today again = read Notion and Google now; ＋ = add a task to the picked day. Smaller sizes with Parameter `home` show the Calendar widget. The logic is in `home_lib.ts`, the drawing in `home_widget.tsx`.
+Large widget, same look as the Life Dashboard Home: the month, and the picked day's list under it. Beside a date, a blue box counts open tasks; on today a red box counts everything overdue, and days that are over have none (overdue rows show how late, "3d"); the first event is under it, then "+N" more. Tap a day = its list; tap its box = done (a tap on the name does nothing; it stays a minute with Undo); "N more" = the next items (the day's other events first), Back = one page back; tap today again = read Notion and Google now; ＋ = add a task to the picked day. Smaller sizes with Parameter `home` show the Calendar widget. The logic is in `home_lib.ts`, the drawing in `home_widget.tsx`.
 
 ## Styler widget
 

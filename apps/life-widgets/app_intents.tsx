@@ -1,6 +1,6 @@
 // Widget taps run here, in the background. The app never opens.
 import { AppIntentManager, AppIntentProtocol, Widget } from "scripting"
-import { getOv, setOv, setDone, getUI, setUI, clearCache, UNDO_MS, getWant, setWant, sleep, withTimeout } from "./lib"
+import { getOv, setOv, setDone, getUI, setUI, clearCache, keepCache, getWant, setWant, withTimeout } from "./lib"
 import { select, setTab, reset, random, toggleFav, rate, isBasic, Tab, lookKey } from "./styler_lib"
 import { getSt, setSt, scorer } from "./styler_store"
 
@@ -9,20 +9,24 @@ export const ToggleTask = AppIntentManager.register({
   perform: async ({ id, done, t }: { id: string; done: boolean; t?: any }) => {
     const at = Date.now(), ov = getOv(); ov[id] = { done, at, t }; setOv(ov)   // show the tick right away
     setWant(id, done, at) // last tap's wish; redraws never prune it
-    Widget.reloadAll()
-    // keep the ticked task a few seconds (tap again to undo), then redraw so it disappears; runs alongside the Notion write
-    let saved = false
-    const hide = done ? sleep(UNDO_MS + 300).then(() => Widget.reloadAll()) : null
+    keepCache()
+    Widget.reloadAll() // the ticked task keeps its place, with Undo on it; the widget redraws by itself when that time is over (NEXT_HIDE)
+    const { done: _, ...task } = t ?? {}, saved = (f: (l: any[]) => any[]) => Storage.set("tasks", f((Storage.get<any[]>("tasks") ?? []).filter(x => x.id !== id)))
     try {
-      await withTimeout(setDone(id, done), 10e3); saved = done
-      const w = getWant(id) // tapped again meanwhile with the other value: make sure Notion ends on the last tap
-      if (w && w.at !== at && w.done !== done) await withTimeout(setDone(id, w.done), 10e3)
-    } catch (e) { const o = getOv(); if (o[id]?.at === at) { delete o[id]; setOv(o) } } // undo on failure
+      for (let v = done; ;) { // tapped again meanwhile with the other value: go on until Notion holds the last tap
+        await withTimeout(setDone(id, v, task.st), 10e3)
+        const w = getWant(id); if (!w || w.done === v) break; v = w.done }
+      // Notion has it: the saved list follows, so an old state can't come back when the phone is offline later
+      const now = getWant(id)?.done ?? done
+      saved(l => now || !task.id ? l : [...l, task])
+    } catch (e) { Storage.remove("tasksAt"); const o = getOv(); if (o[id]?.at === at) { if (done) delete o[id]; else o[id] = { done: true, at: Date.now(), t }; setOv(o) } } // not saved: show what Notion still has
     Widget.reloadAll()
-    if (hide) await hide
-    // Notion has it: take it out of the saved list too, so it can't come back when the phone is offline later
-    if (saved && getWant(id)?.done) Storage.set("tasks", (Storage.get<any[]>("tasks") ?? []).filter(x => x.id !== id))
   }
+})
+// A tap on a task's name does nothing on purpose: only its box marks it, and without this the tap would open the app
+export const Stay = AppIntentManager.register({
+  name: "Stay", protocol: AppIntentProtocol.AppIntent,
+  perform: async (_: { id: string }) => {}
 })
 export const SetTab = AppIntentManager.register({
   name: "SetTab", protocol: AppIntentProtocol.AppIntent,

@@ -21,10 +21,17 @@ export const TOPICS: Record<string, string> = { "Finance": "$", "Code": "{ }", "
 const TAGS: [RegExp, string][] = [[/^(job|work|cv|עבודה|ראיון)/i, "Job Search"], [/^(health|doc|רופא|בריאות)/i, "Health"], [/^(home|בית)/i, "Home"], [/^(code|dev|קוד)/i, "Code"], [/^(fin|money|כסף|כספים)/i, "Finance"], [/^(admin|טופס|מסמך)/i, "Admin"], [/^(other|אחר)/i, "Other"]]
 // Events = big occasions only (appointments stay tasks). Holidays = holiday calendars.
 const BIG = /wedding|flight|birthday|concert|party|trip|vacation|conference|festival|bar mitzvah|חתונה|חינה|טיסה|יום הולדת|יומולדת|הופעה|מסיבה|טיול|חופשה|כנס|בר מצווה|בת מצווה/i
-const HOLCAL = /holiday|חגים|jewish|israel|ישראל/i
+// Google's "Holidays in Israel" also holds Christian, Muslim and Druze days. As on the dashboard, those are left out, in English and in Hebrew.
+// Only ever asked about events of a holiday calendar, so an event of your own with such a word always shows.
+const NOT_OURS = new RegExp("christmas|catholic|protestant|orthodox|armenian|epiphany|easter|good friday|holy saturday|palm sunday|maundy|annunciation|ascension|pentecost|boxing day|^[^A-Za-zא-ת]*new year|old new year|\\beid\\b|\\bid al|al.qadr|ramadan|al isra|mi.?raj|muharram|asho?ura|hijri|islamic|mawlid|prophet|khader|nabi|druze|women.?s day|may day|labou?r day|victory day|valentine|halloween|all saints|assumption|ash wednesday|holy friday|whit " +
+  "|המולד|כריסטמס|קריסטמס|קתולי|פרוטסטנט|אורתודו[קכ]ס|ארמני|נוצרי|התגלות|אפיפני|פסחא|שישי הטוב|שישי הקדוש|(^|[^א-ת])ישו([^א-ת]|$)|השבת הקדושה|שבת הקדושה|חמישי הקדוש|הדקלים|כפות התמרים|הבשורה|השמיימה|חג העליי?ה|פנטקוסט|בוקסינג|השנה האזרחית|השנה הלועזית?|שנה אזרחית?|השנה החדשה|נובי.?גוד|סילבסטר" +
+  "|מוסלמי|אי?סלאמי|אל.קדר|(^|[^א-ת])עיד([^א-ת]|$)|רמד[א]?ן|אסרא|מעראג|מוחרם|עאשורא|היג.רי|הג.רי|חג הקו?רבן|שבירת הצום|נביא|(^|[^א-ת])נבי([^א-ת]|$)|שועיי?ב|סבלאן|ח.?דר|דרוזי|יום האי?שה|(האחד|אחד|1) [בל]מאי|הפועלים|יום הנשים|הני?צחון|ולנטיין|האלווין|כל הקדושים", "i")
+const OURS = /shavuot|rosh hashan|jewish|new year.{0,9}trees|שבועות|לאילנות/i // a Jewish day that also names another one, like "Shavuot (Pentecost)"
+export const notOurs = (title: string) => NOT_OURS.test(title ?? "") && (!OURS.test(title) || /נוצרי|פנטקוסט|orthodox|catholic|protestant|christian/i.test(title))
+const HOLCAL = /holidays|חגים|חגי ישראל|jewish/i // all-day entries of these calendars only: a calendar named "Israel Cohen" is a person's
 export const ICON: [RegExp, string][] = [[/wedding|חתונה|חינה/i, "💍"], [/flight|טיסה/i, "✈"], [/birthday|יום הולדת|יומולדת/i, "🎂"], [/concert|הופעה/i, "🎤"], [/party|מסיבה/i, "🎉"], [/trip|vacation|טיול|חופשה/i, "🧳"], [/mitzvah|מצווה/i, "🎊"], [/conference|כנס/i, "🎟"]]
 
-export type Task = { id: string; n: string; due: string | null; tm: string | null; tp: string; myDay: boolean }
+export type Task = { id: string; n: string; due: string | null; tm: string | null; tp: string; myDay: boolean; st?: string }
 export type Ev = { day: string; title: string; tm: string; hol: boolean; ic: string; eid?: string; src?: "notion" | "google" | "phone" }
 
 export const pad = (n: number) => String(n).padStart(2, "0")
@@ -45,12 +52,12 @@ export const getUI = (): UI => {
 }
 export const setUI = (p: Partial<UI>) => Storage.set("ui", { ...getUI(), ...p, day: todayKey() })
 // Optimistic ticks: shown at once, kept until Notion agrees (max 15 min)
-export type Ov = Record<string, { done: boolean; at: number; t?: Task }>
+export type Ov = Record<string, { done: boolean; at: number; t?: Task; hid?: boolean }>
 export const getOv = (): Ov => Storage.get<Ov>("ov") ?? {}
 export const setOv = (o: Ov) => Storage.set("ov", o)
-// A ticked task stays (checked) this long so a second tap can undo it, then it hides. Only open tasks show after that.
-export const UNDO_MS = 5000
-export const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
+// A ticked task stays in its place this long, with Undo on it, then it hides. Too short, and the list moves up under the finger:
+// a second tap on the same spot then lands on the next task. All ticked tasks leave together, a minute after the last tick, so a tick never moves the list.
+export const UNDO_MS = 60e3
 // The last tap per task (kept 15 min). Lets an earlier, slower Notion write be corrected to the last tap.
 type Want = Record<string, { done: boolean; at: number }>
 export const getWant = (id: string) => (Storage.get<Want>("want") ?? {})[id] ?? null
@@ -63,12 +70,13 @@ export type Row = Task & { done: boolean }
 // Merge the open Notion tasks with recent ticks. Mutates ov (drops finished entries); changed = ov needs saving.
 export function mergeTicks(tasks: Task[], ov: Ov, now: number): { rows: Row[]; changed: boolean; nextHide: number | null } {
   const rows: Row[] = tasks.map(t => ({ ...t, done: false })), hide = new Set<string>(); let changed = false, nextHide: number | null = null
+  const last = Math.max(0, ...Object.values(ov).filter(o => o.done).map(o => o.at))
   for (const id in ov) {
     const o = ov[id], inList = rows.find(r => r.id === id)
     if (now - o.at > OV_MAX || (!o.done && inList)) { delete ov[id]; changed = true; continue }
     if (o.done) {
-      if (now - o.at >= UNDO_MS) { hide.add(id); continue }               // undo time over: hide it
-      nextHide = Math.min(nextHide ?? Infinity, o.at + UNDO_MS)
+      if (o.hid || now - last >= UNDO_MS) { if (!o.hid) { o.hid = true; changed = true } hide.add(id); continue } // undo time over: hide it, for good
+      nextHide = last + UNDO_MS
       if (inList) inList.done = true; else if (o.t) rows.push({ ...o.t, id, done: true })
     } else if (!inList && o.t) rows.push({ ...o.t, id, done: false })     // unticked after Notion already dropped it
   }
@@ -89,20 +97,26 @@ const isEvPage = (p: any) => { const due: string | null = prop(p, "Due")?.date?.
 function toTask(p: any): Task {
   const due: string | null = prop(p, "Due")?.date?.start ?? null
   const at = due && due.length > 10 ? new Date(due) : null // timed: show in phone's local time
-  return { id: p.id, n: (prop(p, "Task name")?.title ?? []).map((x: any) => x.plain_text).join("") || "Untitled", due: at ? ymd(at) : due, tm: at ? `${pad(at.getHours())}:${pad(at.getMinutes())}` : null, tp: prop(p, "Topic")?.select?.name ?? "Other", myDay: !!prop(p, "My Day")?.checkbox }
+  return { id: p.id, n: (prop(p, "Task name")?.title ?? []).map((x: any) => x.plain_text).join("") || "Untitled", due: at ? ymd(at) : due, tm: at ? `${pad(at.getHours())}:${pad(at.getMinutes())}` : null, tp: prop(p, "Topic")?.select?.name ?? "Other", myDay: !!prop(p, "My Day")?.checkbox, st: prop(p, "Status")?.status?.name }
 }
 // What counts as open, the same as the dashboard. Done alone isn't enough: archived rows often keep it unticked.
 const OPEN = { or: [{ property: "Status", status: { equals: "Not started" } }, { property: "Status", status: { equals: "In progress" } }] }
-const RULE = 2 // raise it when the rule above changes, so a list saved under the old rule is dropped
+const RULE = 3 // 3: tasks carry their status too. raise it when the rule above changes, so a list saved under the old rule is dropped
 // Taps re-draw from cache (instant); Notion is re-read at most every 5 min.
 const FRESH = 5 * 60e3
+// A tap redraws from what is saved: reading Notion or Google again at that moment would delay the tick and could move the rows under the finger.
+export const keepCache = () => {
+  if (Storage.get("tasks") && Storage.get("tasksAt")) Storage.set("tasksAt", Date.now())
+  const c = Storage.get<Record<string, any>>("evc"); if (c) { for (const k in c) c[k].at = Date.now(); Storage.set("evc", c) }
+}
 export const clearCache = () => { Storage.remove("tasksAt"); Storage.remove("evc") }
 const later = (a: string, b: string) => a > b ? a : b
 // when the shown tasks were last read, for the offline line
 export const tasksFrom = () => { const at = Storage.get<number>("tasksOk"); if (!at) return ""; const d = new Date(at); return d.toDateString() === new Date().toDateString() ? hm(d) : shortDate(ymd(d)) }
 // to = the last day a widget needs (a month further ahead reads further)
 export async function loadTasks(force = false, to = ""): Promise<{ tasks: Task[]; stale: boolean; err?: string }> {
-  if (Storage.get<number>("tasksRule") !== RULE) { for (const k of ["tasks", "tasksAt", "tasksOk"]) Storage.remove(k); Storage.set("tasksRule", RULE) }
+  const old = Storage.get<number>("tasksRule")
+  if (old !== RULE) { for (const k of old === 2 ? ["tasksAt"] : ["tasks", "tasksAt", "tasksOk"]) Storage.remove(k); Storage.set("tasksRule", RULE) }
   const at = Storage.get<number>("tasksAt"), cached = Storage.get<Task[]>("tasks")
   if (!force && cached && at && Date.now() - at < FRESH && (!to || (Storage.get<string>("tasksTo") ?? "") >= to)) return { tasks: cached, stale: false }
   try {
@@ -123,8 +137,9 @@ export async function loadTasks(force = false, to = ""): Promise<{ tasks: Task[]
     Storage.set("tasks", out); Storage.set("tasksAt", Date.now()); Storage.set("tasksOk", Date.now()); Storage.set("tasksTo", horizon); Storage.remove("taskErr"); return { tasks: out, stale: false }
   } catch (e: any) { const err = String(e?.message ?? e); Storage.set("taskErr", err); return { tasks: Storage.get<Task[]>("tasks") ?? [], stale: true, err } }
 }
-export async function setDone(id: string, done: boolean) {
-  await notion(`pages/${id}`, "PATCH", { properties: { "Done": { checkbox: done }, "Status": { status: { name: done ? "Done" : "Not started" } } } })
+// st = the status it had, so undo puts back In progress too
+export async function setDone(id: string, done: boolean, st?: string) {
+  await notion(`pages/${id}`, "PATCH", { properties: { "Done": { checkbox: done }, "Status": { status: { name: done ? "Done" : st ?? "Not started" } } } })
 }
 export async function createTask(name: string, due: string, topic: string) {
   return notion("pages", "POST", { parent: { type: "data_source_id", data_source_id: await tasksDs() }, properties: { "Task name": { title: [{ text: { content: name } }] }, "Due": { date: { start: due } }, "Topic": { select: { name: topic } }, "Type": { select: { name: "Task" } } } })
@@ -247,7 +262,7 @@ async function fetchIcs(u: string): Promise<string> {
 async function readPhone(s: Date, e: Date): Promise<Ev[]> {
   const list = await CalendarEvent.getAll(s, e), out: Ev[] = []
   for (const x of list) {
-    const hol = HOLCAL.test(x.calendar?.title ?? ""), d = new Date(x.startDate)
+    const hol = !!x.isAllDay && HOLCAL.test(x.calendar?.title ?? ""), d = new Date(x.startDate)
     out.push({ day: ymd(d), title: x.title, tm: x.isAllDay ? "" : hm(d), hol, ic: evIcon(x.title, hol), src: "phone" })
   }
   return out
@@ -261,7 +276,8 @@ type Seen = { t: string; tm: string; g: number; loose: boolean }
 export function mergeEvents(groups: Ev[][]): Ev[] {
   const out: Ev[] = [], ids = new Set<string>(), holSeen = new Set<string>(), byDay = new Map<string, Seen[]>()
   groups.forEach((list, g) => { for (const e of list) {
-    if (e.hol) { const k = e.day + "|" + norm(e.title); if (!holSeen.has(k)) { holSeen.add(k); out.push(e) } continue }
+    if (e.hol) { if (notOurs(e.title)) continue // here, so lists saved before are filtered too
+      const k = e.day + "|" + norm(e.title); if (!holSeen.has(k)) { holSeen.add(k); out.push(e) } continue }
     if (e.eid && ids.has(e.eid)) continue
     const day = byDay.get(e.day) ?? [], loose = e.src === "notion" && !e.eid
     const dup = day.some(x => {
@@ -277,7 +293,9 @@ export function mergeEvents(groups: Ev[][]): Ev[] {
 }
 // "" when all fine; else a short line with the oldest good time
 export const evWarn = () => Storage.get<string>("evWarn") ?? ""
+const EV_RULE = 2 // raise it when what counts as an event changes: the merged list is then made again at once
 export async function loadEvents(from: string, days: number): Promise<Ev[]> {
+  if (Storage.get<number>("evRule") !== EV_RULE) { Storage.remove("evc"); Storage.set("evRule", EV_RULE) }
   const key = from + "|" + days, evc = Storage.get<Record<string, Src>>("evc") ?? {}
   if (evc[key] && Date.now() - evc[key].at < FRESH) return evc[key].list
   const to = addDays(from, days), s = new Date(from + "T00:00:00"), e = new Date(to + "T00:00:00")

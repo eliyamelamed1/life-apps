@@ -1,7 +1,7 @@
 // Home-screen widget. Parameter "home" (large) = the dashboard's Home, "calendar" = Calendar widget, "styler" = Styler outfit picker, anything else = Tasks widget.
 import { Widget, Script, VStack, HStack, Text, Spacer, Button, Link, Image, Circle, RoundedRectangle } from "scripting"
 import { C, TOPICS, Row, Ev, loadTasks, loadEvents, evWarn, tasksFrom, getUI, getOv, setOv, mergeTicks, todayKey, addDays, dayLabel, shortDate, headDate, ymd } from "./lib"
-import { ToggleTask, SetTab, Page, CalDay, CalMonth, Refresh } from "./app_intents"
+import { ToggleTask, Stay, SetTab, Page, CalDay, CalMonth, Refresh } from "./app_intents"
 import { HomeWidget, HOME_BG } from "./home_widget"
 import { monthGrid, marksOn, lateDays } from "./home_lib"
 import { StylerWidget, STYLER_BG } from "./styler_widget"
@@ -25,16 +25,19 @@ function Header({ title, right }: { title: string; right?: any }) {
 // ---------------- TASKS ----------------
 function TaskRow({ t }: { t: Row }) {
   const late = lateDays(t)
-  const meta = late ? (t.done ? "" : `${late}d`) : t.tm ?? (t.due && t.due > T ? dayLabel(t.due) : "")
-  return <Button buttonStyle="plain" intent={ToggleTask({ id: t.id, done: !t.done, t })}>
-    <HStack spacing={7} padding={{ horizontal: 6 }} frame={{ height: 21, maxWidth: "infinity" }} {...pill(C.row)}>
-      <Image systemName={t.done ? "checkmark.square.fill" : "square"} font={12} foregroundStyle={t.done ? C.today : C.dim} />
+  const meta = late ? `${late}d` : t.tm ?? (t.due && t.due > T ? dayLabel(t.due) : "")
+  return <HStack spacing={0} frame={{ height: 21, maxWidth: "infinity" }} {...pill(C.row)}>
+    <Button buttonStyle="plain" intent={ToggleTask({ id: t.id, done: !t.done, t })}>
+      <HStack padding={{ leading: 6 }} frame={{ width: 34, height: 21, alignment: "leading" }} background={C.row}><Image systemName={t.done ? "checkmark.square.fill" : "square"} font={13} foregroundStyle={t.done ? C.today : C.dim} /></HStack>
+    </Button>
+    <Button buttonStyle="plain" intent={Stay({ id: t.id })}><HStack spacing={7} padding={{ trailing: 6 }} frame={{ height: 21, maxWidth: "infinity" }} background={C.row}>
       <Text font={12} lineLimit={1} foregroundStyle={t.done ? C.dim : C.text} strikethrough={t.done ? C.dim : undefined}>{t.n}</Text>
       <Spacer />
-      {meta ? <Text font={10} foregroundStyle={late ? C.over : C.dim}>{meta}</Text> : null}
-      {small ? null : <Text font={10} foregroundStyle={C.dim}>{TOPICS[t.tp] ?? "•"}</Text>}
-    </HStack>
-  </Button>
+      {meta && !t.done ? <Text font={10} foregroundStyle={late ? C.over : C.dim}>{meta}</Text> : null}
+      {small || t.done ? null : <Text font={10} foregroundStyle={C.dim}>{TOPICS[t.tp] ?? "•"}</Text>}
+    </HStack></Button>
+    {t.done ? <Button buttonStyle="plain" intent={ToggleTask({ id: t.id, done: false, t })}><Text font={11} fontWeight="semibold" lineLimit={1} foregroundStyle={C.left} padding={{ trailing: 8 }} frame={{ width: 52, height: 21, alignment: "trailing" }} background={C.row}>Undo</Text></Button> : null}
+  </HStack>
 }
 function GroupHead({ label, n, color, ic }: { label: string; n: number; color: string; ic: string }) {
   return <HStack spacing={5} frame={{ height: 14 }}>
@@ -65,12 +68,12 @@ function Tabs({ tab }: { tab: string }) {
 let NEXT_HIDE: number | null = null // when a just-ticked task should disappear (redraw then)
 async function taskRows(to = "") {
   const { tasks, stale, err } = await loadTasks(false, to)
-  // merge optimistic ticks: a ticked task stays a few seconds (tap again to undo), then only open tasks show
+  // merge optimistic ticks: a ticked task stays a minute with Undo on it, then only open tasks show
   const ov = getOv(), m = mergeTicks(tasks, ov, Date.now())
   if (m.changed) setOv(ov)
   NEXT_HIDE = m.nextHide
   const rows = m.rows
-  rows.sort((a, b) => (a.due ?? T).localeCompare(b.due ?? T) || (a.tm ?? "99").localeCompare(b.tm ?? "99"))
+  rows.sort((a, b) => (a.due ?? T).localeCompare(b.due ?? T) || (a.tm ?? "99").localeCompare(b.tm ?? "99") || a.id.localeCompare(b.id)) // by id last: a ticked task never changes places with its neighbours
   return { rows, stale, err }
 }
 async function TasksWidget() {

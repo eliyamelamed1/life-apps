@@ -85,6 +85,31 @@ eq([(await L.loadEvents("2027-03-01", 45)).map(x => x.day), L.evWarn().startsWit
 up = true; NOW = "2027-03-20T00:03:00+02:00"; await L.loadEvents("2027-03-01", 45); eq(L.evWarn(), "", "H11 back online two minutes later: read again")
 eq([(up = false, L.clearCache(), await L.loadTasks(false)).err !== undefined, L.tasksFrom()], [true, "00:01"], "H11 offline line says when the tasks were read")
 eq([H.shortTitle("נסיעה לראיון Acme", true), H.shortTitle("ראיון Acme (Zoom)", true)], ["נסיעה לראיון Acme", "Acme"], "H12 the trip to an interview keeps its name")
+// H14 only the box marks a task, in every widget: the name sits in a button of its own that changes nothing
+{ const src = (f: string) => readFileSync(new URL("../" + f, import.meta.url), "utf8")
+  for (const [f, name] of [["home_widget.tsx", "<Title s={t.n}"], ["widget.tsx", "{t.n}</Text>"]] as const) { const s = src(f), tog = s.match(/<Button[^>]*intent=\{ToggleTask[\s\S]*?<\/Button>/g) ?? [], stay = s.match(/<Button[^>]*intent=\{Stay[\s\S]*?<\/Button>/g) ?? []
+    ok(tog.length === 2 && tog[0].includes("checkmark.square.fill") && tog.every(x => !x.includes("t.n")) && stay.length === 1 && stay[0].includes(name), "H14 " + f + ": the box marks, the name doesn't")
+    ok(/\{t\.done \? <Button[^>]*intent=\{ToggleTask\(\{ id: t\.id, done: false/.test(s) && tog[1].includes(">Undo<"), "H14 " + f + ": Undo shows on ticked tasks only, and only unticks") }
+  const before = JSON.stringify(store); await A.Stay({ id: "x" }); eq(JSON.stringify(store) === before, true, "H14 a tap on the name saves nothing") }
+// H15 Undo puts Done and the status back, also In progress, and the task returns to the saved list
+{ const f0 = (globalThis as any).fetch, sent: any[] = []; let off = false
+  ;(globalThis as any).fetch = async (_: string, o: any) => { if (off) throw new Error("offline"); const p = JSON.parse(o.body).properties; sent.push([p.Done.checkbox, p.Status.status.name]); return { ok: true, json: async () => ({}) } }
+  const row = { id: "u1", n: "Study", due: T, tm: null, tp: "Code", myDay: false, st: "In progress", done: false }, { done: _, ...task } = row
+  store.tasks = [task]; store.ov = {}; store.want = {}
+  await A.ToggleTask({ id: "u1", done: true, t: row }); eq([sent, store.tasks], [[[true, "Done"]], []], "H15 ticked")
+  const seen = L.mergeTicks([], store.ov, Date.now() + 30e3).rows; eq(seen.map((x: any) => [x.id, x.done]), [["u1", true]], "H15 half a minute later it is still there, with Undo")
+  await A.ToggleTask({ id: "u1", done: false, t: { ...row, done: true } }); eq([sent[1], store.tasks], [[false, "In progress"], [task]], "H15 undone: Done and Status are back")
+  await A.ToggleTask({ id: "u1", done: false, t: { ...row, st: undefined } }); eq(sent[2], [false, "Not started"], "H15 a list saved by an older version: Not started")
+  await A.ToggleTask({ id: "u1", done: true, t: row }); off = true; await A.ToggleTask({ id: "u1", done: false, t: { ...row, done: true } })
+  eq(L.mergeTicks(store.tasks, store.ov, Date.now()).rows.map((x: any) => x.done), [true], "H15 undo without a connection: it stays ticked, with Undo, as in Notion"); (globalThis as any).fetch = f0 }
+// H16 a tap redraws from what is saved, and quick taps always end on the last one in Notion
+{ const f0 = (globalThis as any).fetch; let notion: any = null, reads = 0, bad = 0
+  ;(globalThis as any).fetch = async (u: string, o: any) => { if (/query|search/.test(u)) { reads++; throw new Error("no") } const v = JSON.parse(o.body).properties.Done.checkbox; await new Promise(r => setTimeout(r, Math.random() * 12)); notion = v; return { ok: true, json: async () => ({}) } }
+  const row = { id: "q1", n: "Study", due: T, tm: null, tp: "Code", myDay: false, st: "Not started", done: false }
+  store.tasks = [row]; store.tasksAt = Date.now() - 20 * 60e3; store.tasksTo = "9999"; store.tasksRule = 3; store.ov = {}; store.want = {}
+  await A.ToggleTask({ id: "q1", done: true, t: row }); await L.loadTasks(); eq(reads, 0, "H16 a tap on an old list doesn't read Notion again")
+  for (let i = 0; i < 60; i++) { store.want = {}; const p = [true, false, true].map(async (done, k) => { await new Promise(r => setTimeout(r, k * 3)); await A.ToggleTask({ id: "q1", done, t: row }) }); await Promise.all(p); if (notion !== true) bad++ }
+  eq(bad, 0, "H16 tick, undo, tick within a moment: Notion ends done, 60 of 60"); (globalThis as any).fetch = f0 }
 // H13 only open tasks count, as on the dashboard: rows shaped like the real ones (made-up names), run through the filter the widget really sends
 { const row = (n: string, due: string | null, st: string, o: any = {}) => ({ id: n, properties: { "Task name": { title: [{ plain_text: n }] }, Due: { date: due ? { start: due } : null }, Type: { select: { name: o.type ?? "Task" } }, Status: { status: { name: st } }, Done: { checkbox: !!o.done }, "My Day": { checkbox: !!o.my } } })
   const pass = (p: any, f: any): boolean => { if (f.and) return f.and.every((x: any) => pass(p, x)); if (f.or) return f.or.some((x: any) => pass(p, x)); const v = p.properties[f.property]
