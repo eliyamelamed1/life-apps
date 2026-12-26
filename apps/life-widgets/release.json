@@ -1,0 +1,65 @@
+{
+ "version": "1.6.0",
+ "files": {
+  "app_intents.tsx": {
+   "len": 5085,
+   "sum": "4ac1077fb3806"
+  },
+  "home_lib.ts": {
+   "len": 6340,
+   "sum": "a0aca38a2c29e"
+  },
+  "home_widget.tsx": {
+   "len": 11153,
+   "sum": "1a19273521008e"
+  },
+  "index.tsx": {
+   "len": 10167,
+   "sum": "15a8330b3b694a"
+  },
+  "lib.ts": {
+   "len": 23293,
+   "sum": "dd162d581187f"
+  },
+  "script.json": {
+   "len": 752,
+   "sum": "195b71cbf35462"
+  },
+  "styler_assets.ts": {
+   "len": 1155907,
+   "sum": "10cfe593576165"
+  },
+  "styler_crypto.ts": {
+   "len": 6881,
+   "sum": "1e123234713d60"
+  },
+  "styler_install.ts": {
+   "len": 1273,
+   "sum": "e2f65fb350e96"
+  },
+  "styler_lib.ts": {
+   "len": 7101,
+   "sum": "1b892fbce3138b"
+  },
+  "styler_scorer.ts": {
+   "len": 11455,
+   "sum": "3fa3cc3bb00d9"
+  },
+  "styler_store.ts": {
+   "len": 718,
+   "sum": "1f4b8483b30215"
+  },
+  "styler_widget.tsx": {
+   "len": 4146,
+   "sum": "1864daa8c7e2a9"
+  },
+  "update_lib.ts": {
+   "len": 7086,
+   "sum": "33b957daae38"
+  },
+  "widget.tsx": {
+   "len": 20219,
+   "sum": "1431a042820ab9"
+  }
+ }
+}

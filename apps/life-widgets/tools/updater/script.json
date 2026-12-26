@@ -1,0 +1,16 @@
+{
+  "name" : "LifeWidgets Update",
+  "icon" : "arrow.triangle.2.circlepath",
+  "color" : "rgba(57, 135, 229, 1)",
+  "version" : "1.0.0",
+  "runInApp" : true,
+  "entry" : "index.tsx",
+  "description" : "Updates the LifeWidgets that is already installed, in place. Saved secrets stay.",
+  "author" : null,
+  "iconImage" : null,
+  "permissions" : null,
+  "remoteResource" : null,
+  "intentInputTypes" : [],
+  "contributors" : [],
+  "localizedNames" : { "en" : "LifeWidgets Update", "he" : "עדכון LifeWidgets" }
+}

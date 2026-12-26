@@ -4,17 +4,27 @@ iPhone Home Screen widgets for the [Scripting](https://scripting.fun) app: Tasks
 
 ## Install
 
-1. In Scripting, import this folder (the import link pins a commit), or open the `LifeWidgets.scripting` file.
+1. Already installed? Run **LifeWidgets** → **Check for updates**. Don't import it again: an import makes a second script with nothing saved in it. First time: open `LifeWidgets.scripting` in Scripting.
 2. Run **LifeWidgets** → Setup:
-   - **1 · Notion**: paste an internal integration token, and share your Tasks database with that integration. The widget finds the database by name.
-   - **2 · Google Calendar**: paste your calendar's "Secret address in iCal format". It stays in the phone's Keychain.
-   - **3 · iPhone Calendar**: allow access (holidays and repeating events).
-   - **5 · Styler**: paste the Styler key once (or open the key link). It unpacks the clothes photos on the phone.
+   - **Notion**: paste an internal integration token, and share your Tasks database with that integration. The widget finds the database by name.
+   - **Google Calendar**: paste your calendar's "Secret address in iCal format". It stays in the phone's Keychain.
+   - **iPhone Calendar**: allow access (holidays and repeating events).
+   - **Styler**: paste the Styler key once (or open the key link). It unpacks the clothes photos on the phone.
 3. Add a **large** Scripting widget → Script `LifeWidgets`, Parameter `home`, `tasks`, `calendar` or `styler`.
 
 Widgets refresh on their own when iOS allows (about every 15 to 30 minutes). On the Large calendar, tap **↻** (next to ‹ ›) to read Notion and Google again right away.
 
 No tokens, ids or addresses live in this code.
+
+## Updates
+
+Secrets belong to the installed script, so an update replaces the code inside it and never makes a new script. Don't delete **LifeWidgets**: that deletes what was saved in it.
+
+- **By itself**: `remoteResource` in `script.json` points at `LifeWidgets.scripting` on this branch, every 6 hours, when automatic updates are on in Scripting's settings.
+- **By hand**: Setup → **Check for updates** reads `release.json`, downloads only the changed files, backs up the old ones and puts them back if anything fails (`update_lib.ts`).
+- **From 1.5 or older**: `tools/updater` is a one-time script that does the same to the installed copy.
+
+New version: raise `version` in `script.json`, run `node --experimental-strip-types tools/pack.mjs <out>`, `npm test`, then commit the code, `release.json` and `LifeWidgets.scripting` together.
 
 ## Home widget
 
