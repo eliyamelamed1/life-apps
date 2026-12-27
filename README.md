@@ -11,7 +11,7 @@ My personal apps, one folder each under `apps/`. `onlook/` stands on its own, wi
 
 ## Branches
 
-**`master` is always the latest.** `V2` is kept equal to it, because LifeWidgets up to 1.12 looks for its updates there. The `claude/...` branches are old work, all merged into `master`.
+**`master` is always the latest**, and LifeWidgets looks for its updates there (from 1.12.1 on).
 
 ## CI
 

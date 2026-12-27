@@ -4,7 +4,7 @@ export type Copy = { dir: string; name: string; version: string; half: boolean }
 export type Release = { version: string; files: Record<string, { len: number; sum: string }> }
 export type Result = { ok: true; was: string } | { ok: false; restored: boolean; err: string }
 
-export const FOLDER = "https://raw.githubusercontent.com/eliyamelamed1/life-apps/V2/apps/life-widgets/"
+export const FOLDER = "https://raw.githubusercontent.com/eliyamelamed1/life-apps/master/apps/life-widgets/"
 const text = (e: any) => String(e?.message ?? e).slice(0, 200), last = (p: string) => p.replace(/\/+$/, "").split("/").pop()!
 const read = (p: string) => FileManager.readAsStringSync(p) as string, has = (p: string) => FileManager.existsSync(p) as boolean
 

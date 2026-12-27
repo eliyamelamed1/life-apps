@@ -32,14 +32,14 @@ reset(); install("LifeWidgets", "1.2.0"); install("LifeWidgets 2", "1.5.0", "Lif
 ok(findCopies(S, S + "/LifeWidgets Update", B).map(c => c.name + c.version).join() === "Home1.4.0,LifeWidgets1.2.0,LifeWidgets 21.5.0", "finds an import's second copy and a renamed one, never itself")
 const other = JSON.stringify(Object.entries(disk).filter(([k]) => k.includes("/Other/")))
 
-for (const v of ["1.0.0", "1.2.0", "1.4.0", "1.5.0", "1.6.0", "1.7.0", "1.8.0", "1.9.0", "1.10.0", "1.11.0"]) {
+for (const v of ["1.0.0", "1.2.0", "1.4.0", "1.5.0", "1.6.0", "1.7.0", "1.8.0", "1.9.0", "1.10.0", "1.11.0", "1.12.0"]) {
   reset(); install("LifeWidgets", v, "LifeWidgets", { color: "red" }); const r = apply(findCopies(S, "", B)[0], NEW, B)
   ok(r.ok && whole("LifeWidgets") && meta("LifeWidgets").version === V && meta("LifeWidgets").name === "LifeWidgets" && r.was === v, `${v} becomes ${V} in the same folder, same name`)
   ok(disk[S + "/LifeWidgets/old_only.ts"] === "left alone" && disk[B + "/LifeWidgets/widget.tsx"] === "old widget " + v && !(B + "/LifeWidgets/.writing" in disk), `${v}: files that aren't ours stay, the old code is kept as a backup`)
 }
 reset(); install("Home", "1.4.0", "Home"); apply(findCopies(S, "", B)[0], NEW, B); ok(meta("Home").name === "Home", "a renamed copy keeps its name, so the app still knows it")
 const url = JSON.parse(NEW["script.json"]).remoteResource?.url
-ok(/^https:\/\/raw\.githubusercontent\.com\/eliyamelamed1\/life-apps\/V2\//.test(url) && JSON.parse(NEW["script.json"]).remoteResource.autoUpdateInterval >= 1800, "updates come from the branch, not from one commit")
+ok(/^https:\/\/raw\.githubusercontent\.com\/eliyamelamed1\/life-apps\/master\//.test(url) && JSON.parse(NEW["script.json"]).remoteResource.autoUpdateInterval >= 1800, "updates come from the branch, not from one commit")
 reset(); install("LifeWidgets", "1.5.0", "LifeWidgets", { remoteResource: null }); apply(findCopies(S, "", B)[0], NEW, B); ok(meta("LifeWidgets").remoteResource.url === url, "an old copy gets the automatic update address")
 reset(); install("LifeWidgets", "1.5.0", "LifeWidgets", { remoteResource: { url, autoUpdateInterval: 9000, hash: "app's own" } }); apply(findCopies(S, "", B)[0], NEW, B); ok(meta("LifeWidgets").remoteResource.hash === "app's own", "what the app wrote about updates stays")
 

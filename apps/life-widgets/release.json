@@ -1,5 +1,5 @@
 {
- "version": "1.12.0",
+ "version": "1.12.1",
  "files": {
   "app_intents.tsx": {
    "len": 6792,
@@ -22,8 +22,8 @@
    "sum": "bd183a2ab1557"
   },
   "script.json": {
-   "len": 753,
-   "sum": "4775d44309de0"
+   "len": 757,
+   "sum": "15339af304b603"
   },
   "styler_assets.ts": {
    "len": 1155907,
@@ -54,8 +54,8 @@
    "sum": "1864daa8c7e2a9"
   },
   "update_lib.ts": {
-   "len": 7280,
-   "sum": "afaf96af41152"
+   "len": 7284,
+   "sum": "1b14199d0d93fe"
   },
   "widget.tsx": {
    "len": 15079,
