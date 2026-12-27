@@ -65,7 +65,7 @@ export const Refresh = AppIntentManager.register({ // ↻: ticked tasks leave th
   name: "Refresh", protocol: AppIntentProtocol.AppIntent,
   perform: async () => {
     hideTicked(); tidyDone(); keepCache(); setUI({ page: pagesLeft() }); Widget.reloadAll()
-    halfCache() // if iOS stops this halfway, the next redraw reads again
+    halfCache() // if iOS stops this halfway, the next redraw reads again (tasks and events)
     const { first, days } = monthGrid(getUI().calMonth)
     const [t] = await Promise.all([loadTasks(true, addDays(first, days - 1)), loadEvents(first, Math.max(days, 45), true).catch(() => {})])
     if (t.stale) Storage.remove("tasksAt") // so the widget says that Notion can't be reached

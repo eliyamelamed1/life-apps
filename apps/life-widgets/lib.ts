@@ -113,7 +113,8 @@ export const keepCache = () => {
 }
 // A fixed height over the full width. Scripting takes either width/height or min/max in one frame: with both it drops the width and the alignment.
 export const wide = (h: number, alignment: string = "center"): any => ({ minHeight: h, maxHeight: h, maxWidth: "infinity", alignment })
-export const halfCache = () => { if (Storage.get("tasksAt")) Storage.set("tasksAt", Date.now() - FRESH + 20e3) }
+export const halfCache = () => { if (Storage.get("tasksAt")) Storage.set("tasksAt", Date.now() - FRESH + 20e3)
+  const c = Storage.get<Record<string, any>>("evc"); if (c) { for (const k in c) c[k].at = Math.min(c[k].at, Date.now() - FRESH + 20e3); Storage.set("evc", c) } }
 export const clearCache = () => { Storage.remove("tasksAt"); Storage.remove("evc") }
 const later = (a: string, b: string) => a > b ? a : b
 // when the shown tasks were last read, for the offline line
@@ -297,7 +298,7 @@ async function readGoogle(from: string, to: string): Promise<Ev[]> {
 }
 // Errors never carry the address (it is a secret).
 async function fetchIcs(u: string): Promise<string> {
-  const r = await fetch(u); if (!r.ok) throw new Error("Google " + r.status)
+  const r = await fetch(u, { cache: "no-store", headers: { "Cache-Control": "no-cache", Pragma: "no-cache" } } as any); if (!r.ok) throw new Error("Google " + r.status)
   if (Number(r.headers?.get?.("content-length") ?? 0) > ICS_MAX) throw new Error("calendar too big")
   const txt = await r.text(); if (txt.length > ICS_MAX) throw new Error("calendar too big")
   if (!txt.includes("BEGIN:VCALENDAR")) throw new Error("not a calendar")
@@ -335,6 +336,18 @@ export function mergeEvents(groups: Ev[][]): Ev[] {
   } })
   return out.sort((a, b) => (a.day + (a.tm || "00:00")).localeCompare(b.day + (b.tm || "00:00")))
 }
+// Google's secret iCal address can lag hours behind the calendar. When the iPhone shows the same Google calendar
+// (most of Google's events are on the iPhone at the same day and time), the iPhone is the current copy: a Google event
+// with no match there was moved or deleted, so it is left out. A calendar the iPhone doesn't have is never touched.
+export function behindPhone(g: Ev[], p: Ev[]): Ev[] {
+  const at = (e: Ev) => e.day + "|" + e.tm, onPhone = new Map<string, string[]>()
+  for (const e of p) if (!e.hol) { const k = at(e); onPhone.set(k, [...(onPhone.get(k) ?? []), e.title]) }
+  const has = (e: Ev) => (onPhone.get(at(e)) ?? []).some(t => sameName(t, e.title))
+  const id = (e: Ev) => (e.eid ?? e.title).split("+")[0], all = new Set<string>(), hit = new Set<string>() // an event of several days counts once
+  for (const e of g) if (!e.hol) { all.add(id(e)); if (has(e)) hit.add(id(e)) }
+  if (hit.size < 2 || hit.size < all.size * 0.6) return g
+  return g.filter(e => e.hol || has(e))
+}
 // "" when all fine; else a short line with the oldest good time
 export const evWarn = () => Storage.get<string>("evWarn") ?? ""
 const EV_RULE = 3 // raise it when what counts as an event changes: the merged list is then made again at once
@@ -349,7 +362,8 @@ export async function loadEvents(from: string, days: number, force = false): Pro
     source("notion", key, () => readNotion(from, to)),
     source("phone", key, () => readPhone(s, e))])
   const inRange = (l: Ev[]) => l.filter(x => x.day >= from && x.day < to)
-  const out = mergeEvents([inRange(g.list), inRange(n.list), inRange(p.list)])
+  const gl = g.failed || p.failed ? inRange(g.list) : behindPhone(inRange(g.list), inRange(p.list))
+  const out = mergeEvents([gl, inRange(n.list), inRange(p.list)])
   const bad = ([["notion", n], ["google", g], ["phone", p]] as const).filter(([, r]) => r.failed)
   if (bad.length) {
     const t = Math.min(...bad.map(([k]) => okAt(k)).filter(x => x > 0)), d = isFinite(t) ? new Date(t) : null
