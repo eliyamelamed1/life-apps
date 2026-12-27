@@ -22,7 +22,7 @@ No tokens, ids or addresses live in this code.
 
 Secrets belong to the installed script, so an update replaces the code inside it and never makes a new script. Don't delete **LifeWidgets**: that deletes what was saved in it.
 
-- **By itself**: `remoteResource` in `script.json` points at `LifeWidgets.scripting` on this branch, every 6 hours, when automatic updates are on in Scripting's settings.
+- **By itself**: `remoteResource` in `script.json` points at `LifeWidgets.scripting` on the `V2` branch (kept equal to `master`), every 6 hours, when automatic updates are on in Scripting's settings.
 - **By hand**: Setup → **Check for updates** reads `release.json`, downloads only the changed files, backs up the old ones and puts them back if anything fails (`update_lib.ts`).
 - **From 1.5 or older**: `tools/updater` is a one-time script that does the same to the installed copy.
 
