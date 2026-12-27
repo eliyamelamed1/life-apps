@@ -52,16 +52,16 @@ function Turn({ w, to, k, end, start, children }: { w?: number; to: number | nul
   const f = w ? { width: w, height: MORE - 1, alignment: end ? "trailing" : "leading" } : wide(MORE - 1, end ? "trailing" : start ? "leading" : "center")
   return <Button buttonStyle="plain" intent={Page({ key: k, to })}><HStack spacing={5} frame={f as any} background={P.bg}>{children}</HStack></Button>
 }
-// A group's header, as in the dashboard: a tap anywhere on it closes or opens the group. On later pages it is a name only.
+// A group's header, as in the dashboard. It is on every page. Arrow up = open, a tap closes the group; arrow down = closed, a tap opens it; Show = open, but its rows are on another page: a tap goes there.
 const ICONS: Record<Group, string> = { ev: "calendar", late: "clock", tasks: "checklist" }
-function GroupLine({ x, line, hh }: { x: Entry; line: boolean; hh: number }) {
-  const g = x.head!, tap = x.closed !== undefined, row = <VStack spacing={0} padding={{ leading: PAD }} frame={wide(hh)} background={P.bg}>{line ? <Line /> : null}
+function GroupLine({ x, line, hh, k }: { x: Entry; line: boolean; hh: number; k: string }) {
+  const g = x.head!, intent = x.closed ? Fold({ g, key: k, to: x.to! }) : x.up ? Fold({ g }) : Page({ key: k, to: x.to! })
+  return <Button buttonStyle="plain" intent={intent}><VStack spacing={0} padding={{ leading: PAD }} frame={wide(hh)} background={P.bg}>{line ? <Line /> : null}
     <HStack spacing={0} padding={{ leading: 2 }} frame={wide(hh - 1)}>
       <Image systemName={ICONS[g]} font={10} foregroundStyle={g === "late" ? P.red : P.mut} /><Spacer frame={{ width: 6 }} />
-      <Text font={11.5} fontWeight="medium" lineLimit={1} foregroundStyle={P.chipTx} frame={{ maxWidth: "infinity", alignment: "leading" }}>{`${NAMES[g]} (${x.n})`}</Text>
-      {tap ? <Image systemName={x.closed ? "chevron.down" : "chevron.up"} font={9} foregroundStyle={P.mut} /> : null}
-    </HStack></VStack>
-  return <Button buttonStyle="plain" intent={tap ? Fold(g) : Stay({ id: g })}>{row}</Button>
+      <Text font={11.5} fontWeight="semibold" lineLimit={1} foregroundStyle={P.tx} frame={{ maxWidth: "infinity", alignment: "leading" }}>{`${NAMES[g]} (${x.n})`}</Text>
+      {x.up || x.closed ? <Image systemName={x.up ? "chevron.up" : "chevron.down"} font={10} foregroundStyle={P.chipTx} /> : <Text font={11.5} fontWeight="medium" lineLimit={1} foregroundStyle={P.pri}>Show</Text>}
+    </HStack></VStack></Button>
 }
 // One day's list in a fixed space. What doesn't fit is one tap away: the last line turns to the next items, then back to the first.
 // On today that line also holds "Done today": a tap puts what was finished in the list's place, another tap brings the list back.
@@ -76,7 +76,7 @@ function DayList({ d, k, room, none, done, hh }: { d: Data; k: string; room: num
   const tight = back && rest.length > 9 && late > 9 // no room for both lines in full
   const hs = ps[i].filter(x => x.head).length, n = more && open ? fper : ps[i].length - hs, h = !open && !i ? day.h : rowH(room - hs * hh - (line ? MORE : 0), n)
   return <VStack spacing={0} frame={wide(room, "top")}>
-    {ps[i].length ? ps[i].map((x, j) => x.head ? <GroupLine x={x} line={j > 0} hh={hh} /> : x.e ? <EvLine e={x.e} h={h} line={j > 0} /> : <TaskLine t={x.t!} h={h} line={j > 0} fin={open} />)
+    {ps[i].length ? ps[i].map((x, j) => x.head ? <GroupLine x={x} line={j > 0} hh={hh} k={key} /> : x.e ? <EvLine e={x.e} h={h} line={j > 0} /> : <TaskLine t={x.t!} h={h} line={j > 0} fin={open} />)
       : <Edge><Text font={13} foregroundStyle={P.mut} frame={wide(Math.min(30, room), "leading")} lineLimit={1}>{none}</Text></Edge>}
     <Spacer />
     {line ? <Edge><Line /></Edge> : null}
@@ -141,6 +141,8 @@ export function HomeWidget({ evs, rows, warn, size, done }: Data & { done?: Done
   const short = size.height <= 450, min = Math.min(full + foot, 3 * ROW + MORE + hh)
   let plan = weekPlan(weeks, evs, sel, space, full + foot, min, short)
   if (short && full <= space - plan.used && full + foot > space - plan.used) plan = weekPlan(weeks, evs, sel, space, full + foot, full + foot, true) // the Done today line never pushes an open task to the next page
+  // the smallest phones in the busiest month: headers get lower before one of them, or the last row, is cut
+  const room = space - plan.used, hs = heads(d, sel).size, hr = hs ? Math.min(hd, Math.floor((room - MORE - LOW) / hs)) : hd
   return <VStack alignment="leading" spacing={0} padding={{ vertical: PAD, trailing: PAD }}>
     <Edge><Head title={title} sel={sel} away={sel !== T || ui.calMonth !== 0} /></Edge>
     <Gap h={2} />
@@ -149,7 +151,7 @@ export function HomeWidget({ evs, rows, warn, size, done }: Data & { done?: Done
       ? <Square k={k} d={d} sel={sel} w={w} h={plan.hs[i]} evLines={plan.lines[i]} />
       : <Spacer frame={{ width: w, height: plan.hs[i] }} />)}</Edge>)}
     <Gap h={4} /><Edge><Line /></Edge><Gap h={1} />
-    <DayList d={d} k={sel} room={space - plan.used} none={warn || (fin ? "Nothing left for today." : "Nothing planned for this day.")} done={fin} hh={hd} />
+    <DayList d={d} k={sel} room={room} none={warn || (fin ? "Nothing left for today." : "Nothing planned for this day.")} done={fin} hh={hr} />
     {warn && n ? <Edge><Text font={10.5} lineLimit={1} foregroundStyle={P.mut} frame={wide(14, "leading")}>{warn}</Text></Edge> : null}
   </VStack>
 }

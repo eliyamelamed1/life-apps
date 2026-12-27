@@ -38,25 +38,25 @@ const d = { evs: [e(T, "09:30", "Gym"), e(T, "", "Spring Day", true)], rows }
 eq(H.pick(d, T).map(x => x.e?.title ?? x.t!.due), ["Spring Day", "Gym", "2027-03-17", "2027-03-17", "2027-03-18", T, T, null], "H3 today's order: events, overdue with the oldest on top, tasks")
 eq(H.pick(d, "2027-03-17").length, 2, "H3 a past day lists its own two")
 // H4 the list as pages: every open item once, whole rows only, never higher than its space, whatever is closed; and a tapped header stays where it is
-let bad = 0, mixes = 0, moved = 0; const show = (p: any[]) => p.map(x => x.head ? `${H.NAMES[x.head]}(${x.n})${x.closed === undefined ? "" : x.closed ? "+" : "-"}` : x.e ? "e" : H.isLate(x.t) ? "L" : "t").join(" ")
+let bad = 0, mixes = 0, moved = 0; const show = (p: any[]) => p.map(x => x.head ? `${H.NAMES[x.head]}(${x.n})${x.closed ? "+" : x.up ? "-" : ">" + x.to}` : x.e ? "e" : H.isLate(x.t) ? "L" : "t").join(" ")
 const mix = (a: number, b: number, c: number) => ({ evs: many(a, i => e(T, "10:00", "e" + i)), rows: [...many(b, () => t("2027-03-10")), ...many(c, () => t(T))] })
 const FOLDS = [{}, { ev: 1 }, { late: 1 }, { tasks: 1 }, { ev: 1, late: 1 }, { ev: 1, tasks: 1 }, { late: 1, tasks: 1 }, { ev: 1, late: 1, tasks: 1 }] as any[]
 for (const a of [0, 1, 2, 3, 12]) for (const b of [0, 1, 5, 7, 20]) for (const c of [0, 1, 5, 40]) for (const [room, hh] of [[138, 18], [163, 18], [190, 18], [367, 24], [391, 24]]) for (const foot of [false, true]) for (const fold of FOLDS) {
   mixes++; const x = mix(a, b, c), { pages: ps, h } = H.layout(x, T, room, foot, fold, hh), hs = H.heads(x, T), items = ps.flat().filter(y => !y.head), ids = items.map(y => y.t?.id ?? y.e), shut = (g: any) => hs.has(g) && fold[g]
   const want = (shut("ev") ? 0 : a) + (shut("late") ? 0 : b) + (shut("tasks") ? 0 : c), high = (p: any[], r: number) => p.reduce((s, y) => s + (y.head ? hh : r), 0) + (ps.length > 1 || foot ? H.MORE : 0)
-  if (ids.length !== want || new Set(ids).size !== want || high(ps[0], h) > room + .01 || h < H.LOW - .01 || ps.slice(1).some(p => high(p, H.ROW) > room || !p.some(y => !y.head)) || c && !shut("tasks") && !ps[0].some(y => y.t && !H.isLate(y.t)) || [...hs].some(g => !ps[0].some(y => y.head === g))) bad++
+  if (ids.length !== want || new Set(ids).size !== want || high(ps[0], h) > room + .01 || h < H.LOW - .01 || ps.slice(1).some(p => high(p, H.ROW) > room || !p.some(y => !y.head)) || c && !shut("tasks") && !ps[0].some(y => y.t && !H.isLate(y.t)) || ps.some(p => p.filter(y => y.head).map(y => y.head).join() !== [...hs].join())) bad++
   const y = (l: any, g: any) => { let at = 0; for (const z of l.pages[0]) { if (z.head === g) return at; at += z.head ? hh : l.h } }
   for (const g of hs) { const f2 = { ...fold }; if (f2[g]) delete f2[g]; else f2[g] = 1; if (y({ pages: ps, h }, g) !== y(H.layout(x, T, room, foot, f2, hh), g)) moved++ }
 }
 eq(bad, 0, `H4 nothing lost, repeated or cut, today's tasks always on the first page (${mixes} mixes)`); eq(moved, 0, "H4 closing or opening a group never moves its own header")
 { const x = mix(1, 5, 5), L4 = (x: any, room = 163, fold: any = {}, hh = 18) => H.layout(x, T, room, false, fold, hh).pages.map(show)
-  eq(L4(x), ["e Overdue(5)- L Tasks(5)- t t", "Overdue(5) L L L L", "Tasks(5) t t t"], "H4 5 overdue, 5 today, 1 event")
-  eq(L4(x, 390, {}, 24), ["e Overdue(5)- L L L L L Tasks(5)- t t t t t"], "H4 the same on a tall widget: all of them")
-  eq(L4(x, 163, { late: 1 }), ["e Overdue(5)+ Tasks(5)- t t t", "Tasks(5) t t"], "H4 overdue closed: its rows go to today's tasks")
-  eq(L4(x, 163, { tasks: 1 }), ["e Overdue(5)- L Tasks(5)+", "Overdue(5) L L L L"], "H4 tasks closed: nothing above it moves")
-  eq(L4(x, 163, { late: 1, tasks: 1 }), ["e Overdue(5)+ Tasks(5)+"], "H4 both closed: only their headers")
-  eq([L4(mix(0, 0, 3)), L4(mix(0, 0, 3), 163, { tasks: 1 })], [["t t t"], ["t t t"]], "H4 one group: no header, and never closed")
-  eq(L4(mix(12, 12, 12)).slice(0, 2), ["Events(12)- e Overdue(12)- L Tasks(12)- t", "Events(12) e e e e"], "H4 12 of each") }
+  eq(L4(x), ["Events(1)- e Overdue(5)- L Tasks(5)- t", "Events(1)>0 Overdue(5)- L L L Tasks(5)>0", "Events(1)>0 Overdue(5)- L Tasks(5)- t t", "Events(1)>0 Overdue(5)>0 Tasks(5)- t t"], "H4 5 overdue, 5 today, 1 event")
+  eq(L4(x, 390, {}, 24), ["Events(1)- e Overdue(5)- L L L L L Tasks(5)- t t t t t"], "H4 the same on a tall widget: all of them")
+  eq(L4(x, 163, { late: 1 }), ["Events(1)- e Overdue(5)+ Tasks(5)- t t", "Events(1)>0 Overdue(5)+ Tasks(5)- t t t"], "H4 overdue closed: its rows go to today's tasks")
+  eq(L4(x, 163, { tasks: 1 }), ["Events(1)- e Overdue(5)- L Tasks(5)+", "Events(1)>0 Overdue(5)- L L L Tasks(5)+", "Events(1)>0 Overdue(5)- L Tasks(5)+"], "H4 tasks closed: nothing above it moves")
+  eq(L4(x, 163, { late: 1, tasks: 1 }), ["Events(1)- e Overdue(5)+ Tasks(5)+"], "H4 both closed: only their headers")
+  eq([L4(mix(0, 0, 3)), L4(mix(0, 0, 3), 163, { tasks: 1 })], [["Tasks(3)- t t t"], ["Tasks(3)+"]], "H4 one group: it has its header too, and closes")
+  eq(L4(mix(12, 12, 12)).slice(0, 2), ["Events(12)- e Overdue(12)- L Tasks(12)- t", "Events(12)- e e e Overdue(12)>0 Tasks(12)>0"], "H4 12 of each") }
 eq(H.share(4, 6, 3, 1), [2, 1, 1], "H4 a full day still shows events, late and today's task")
 eq(H.share(4, 1, 5, 5), [1, 1, 2], "H4 today's tasks get at least as many rows as the overdue ones")
 // H5 the month: 5 or 6 weeks, Sunday first, every day once

@@ -28,18 +28,16 @@ export function chipsOn(evs: Ev[], k: string, lines: number): { names: string[];
 // The day's groups, in the order they show: events (holidays first), overdue (today only), tasks. n = what the header counts: open tasks only, as in the boxes.
 export type Group = "ev" | "late" | "tasks"
 export type Fold = Partial<Record<Group, 1>>
-export type Entry = Item & { head?: Group; n?: number; closed?: boolean }
+// A header: n = its count, closed = the person closed it, up = its rows are under it on this page, to = the page where its rows are (once it is open).
+export type Entry = Item & { head?: Group; n?: number; closed?: boolean; up?: boolean; to?: number }
 export const NAMES: Record<Group, string> = { ev: "Events", late: "Overdue", tasks: "Tasks" }
 export function groupsOn({ evs, rows }: Data, k: string): { g: Group; items: Item[]; n: number }[] {
   const open = (l: Row[]) => l.filter(t => !t.done).length, ev = [...holOn(evs, k), ...evsOn(evs, k)], late = k === todayKey() ? lateRows(rows) : [], td = tasksOn(rows, k)
   return ([{ g: "ev", items: ev.map(e => ({ e })), n: ev.length }, { g: "late", items: late.map(t => ({ t })), n: open(late) }, { g: "tasks", items: td.map(t => ({ t })), n: open(td) }] as { g: Group; items: Item[]; n: number }[]).filter(x => x.items.length)
 }
 export const pick = (d: Data, k: string): Item[] => groupsOn(d, k).flatMap(x => x.items)
-// Which groups get a header: none when there is one group only (it is then always open), and one or two events need no name.
-const few = (x: { g: Group; items: Item[] }) => x.g === "ev" && x.items.length < 3
-export function heads(d: Data, k: string): Set<Group> {
-  const gs = groupsOn(d, k).filter(x => !few(x)); return new Set(gs.length > 1 ? gs.map(x => x.g) : [])
-}
+// Every group that has something gets a header, always: also when it is the only one, and for a single event. Without it a group can't be closed or opened.
+export const heads = (d: Data, k: string): Set<Group> => new Set(groupsOn(d, k).map(x => x.g))
 // When space is short every group still shows something: events take up to half, and today's own tasks get at least as many rows as the overdue ones.
 export function share(n: number, ev: number, late: number, today: number): [number, number, number] {
   const e = Math.min(ev, late + today ? Math.max(1, n - Math.min(late + today, Math.ceil(n / 2))) : n), room = n - e
@@ -49,25 +47,24 @@ export function share(n: number, ev: number, late: number, today: number): [numb
 export const ROW = 26, LOW = 65 / 3, MORE = 22, HEADER = 18, TALL = 20 // heights: an item, the lowest an item may get so that the whole list shows, the last line, a group's header, and a header on a tall widget
 export const rowH = (room: number, n: number) => Math.min(32, Math.floor(room * 3 / Math.max(1, n)) / 3) // the rows share the whole space, in steps of a third of a point (one pixel)
 // One day's list as pages of whole rows. foot = the last line is there anyway (Done today), hh = a header's height, h = the first page's row height.
-// Closed groups keep their header on the first page and give their rows to the groups below them only: a header never moves when it is tapped, so a second tap can't land on a task's box.
+// Every page shows the headers of all groups; only rows go to the next page. A header with no rows under it (closed, or its rows are on another page) leads to them.
+// Closed groups give their rows to the groups below them only: a header never moves when it is tapped, so a second tap can't land on a task's box.
 export function layout(d: Data, k: string, room: number, foot = false, fold: Fold = {}, hh = HEADER): { pages: Entry[][]; h: number } {
-  const hs = heads(d, k), gs = groupsOn(d, k), shut = (g: Group) => hs.has(g) && !!fold[g], free = room - hs.size * hh, len = (g: Group) => gs.find(x => x.g === g)?.items.length ?? 0
+  const gs = groupsOn(d, k), free = room - gs.length * hh, len = (g: Group) => gs.find(x => x.g === g)?.items.length ?? 0
   const all = gs.reduce((a, x) => a + x.items.length, 0)
   // rows get lower before one of them goes to the next page
   const fits = all * LOW <= free - (foot ? MORE : 0), cap = fits ? all : Math.max(1, Math.floor((free - MORE) / (hh > HEADER ? LOW + 1 : ROW))), h = rowH(free - (foot || !fits ? MORE : 0), cap)
-  const order: Group[] = ["ev", "late", "tasks"], cuts = (closed: Group[]): Record<Group, number> => {
+  const order: Group[] = ["ev", "late", "tasks"], per = Math.max(1, Math.floor((free - MORE) / ROW))
+  const cuts = (closed: Group[]): Record<Group, number> => {
     if (!closed.length) { const [ev, late, tasks] = share(cap, len("ev"), len("late"), len("tasks")); return { ev, late, tasks } }
     const x = closed[closed.length - 1], out = cuts(closed.slice(0, -1)), at = order.indexOf(x), below = order.slice(at + 1); out[x] = 0
     const n = cap - order.slice(0, at).reduce((a, g) => a + out[g], 0), [, late, tasks] = share(n, 0, below.includes("late") ? len("late") : 0, below.includes("tasks") ? len("tasks") : 0)
     if (below.includes("late")) out.late = late; if (below.includes("tasks")) out.tasks = tasks; return out }
-  const cut = cuts(order.filter(shut)), out: Entry[][] = [gs.flatMap(x => [...(hs.has(x.g) ? [{ head: x.g, n: x.n, closed: shut(x.g) }] : []), ...x.items.slice(0, cut[x.g])] as Entry[])]
-  let page: Entry[] = [], left = room - MORE
-  for (const x of gs.filter(y => !shut(y.g))) { let named = !hs.has(x.g)
-    for (const it of x.items.slice(cut[x.g])) {
-      if (left < ROW + (named ? 0 : hh)) { out.push(page); page = []; left = room - MORE; named = !hs.has(x.g) }
-      if (!named) { page.push({ head: x.g, n: x.n }); left -= hh; named = true } // a name only: groups close on the first page
-      page.push(it); left -= ROW } }
-  if (page.length) out.push(page); return { pages: out, h }
+  type Part = { g: Group; it: Item }
+  const split = (f: Fold): Part[][] => { const open = gs.filter(x => !f[x.g]), cut = cuts(order.filter(g => f[g] && len(g))), part = (from: (g: Group) => number, to?: (g: Group) => number) => open.flatMap(x => x.items.slice(from(x.g), to?.(x.g)).map(it => ({ g: x.g, it })))
+    const rest = part(g => cut[g]), out = [part(() => 0, g => cut[g])]; for (let i = 0; i < rest.length; i += per) out.push(rest.slice(i, i + per)); return out }
+  const parts = split(fold), at = (l: Part[][], g: Group) => Math.max(0, l.findIndex(p => p.some(y => y.g === g))), to = new Map(gs.map(({ g }) => { const { [g]: shut, ...open } = fold; return [g, at(shut ? split(open) : parts, g)] }))
+  return { h, pages: parts.map(p => gs.flatMap(x => { const mine = p.filter(y => y.g === x.g); return [{ head: x.g, n: x.n, closed: !!fold[x.g], up: mine.length > 0, to: to.get(x.g) }, ...mine.map(y => y.it)] as Entry[] })) }
 }
 
 export function monthGrid(offset: number) {

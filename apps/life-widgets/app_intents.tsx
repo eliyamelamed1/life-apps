@@ -57,9 +57,11 @@ export const CalMonth = AppIntentManager.register({
   perform: async (delta: number) => { const ui = getUI(); setUI({ calMonth: delta ? ui.calMonth + delta : 0, calSel: null, page: pagesLeft() }); // 0 = back to today
     Widget.reloadAll() }
 })
-export const Fold = AppIntentManager.register({ // a tap on a group's header closes or opens it
+export const Fold = AppIntentManager.register({ // a tap on a group's header closes or opens it. key and to: where its rows are once it is open
   name: "Fold", protocol: AppIntentProtocol.AppIntent,
-  perform: async (g: Group) => { const f = { ...getFold() }; if (f[g]) delete f[g]; else f[g] = 1; Storage.set("fold", f); setUI({ page: pagesLeft() }); Widget.reloadAll() }
+  perform: async (a: { g: Group; key?: string; to?: number } | Group) => { // a picture drawn by 1.12 sends the name alone
+    const { g, key, to } = typeof a === "string" ? { g: a, key: undefined, to: 0 } : a, f = { ...getFold() }, open = !!f[g]; if (open) delete f[g]; else f[g] = 1
+    Storage.set("fold", f); setUI({ page: { ...pagesLeft(), ...(open && key && to ? { [key]: to } : {}) } }); Widget.reloadAll() }
 })
 export const Refresh = AppIntentManager.register({ // ↻: ticked tasks leave the list at once, then Notion and Google are read again
   name: "Refresh", protocol: AppIntentProtocol.AppIntent,
