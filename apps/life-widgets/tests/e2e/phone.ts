@@ -29,7 +29,7 @@ export function height(n: any, cut: string[] = []): number {
 }
 
 export type T = { id: string; due: string | null; done?: boolean }
-export type World = { now: string; size: [number, number]; tasks: T[]; evs: { day: string; tm: string; title: string }[]; offline?: boolean; param?: string; family?: string }
+export type World = { now: string; size: [number, number]; tasks: T[]; evs: { day: string; tm: string; title: string }[]; hol?: string[]; offline?: boolean; param?: string; family?: string }
 export class Phone {
   store: Record<string, any> = { tasksDs: "ds" }; view: any = null; private shown: (v: any) => void = () => {}
   w: World; constructor(w: World) { w.param ??= "home"; w.family ??= "systemLarge"; this.w = w }
@@ -40,7 +40,7 @@ export class Phone {
     const got = new Promise(r => { this.shown = r })
     const phone = { Widget: { family: w.family, parameter: w.param, displaySize: { width: w.size[0], height: w.size[1] }, reloadAll() {}, present: (v: any) => this.shown(v) } }
     widget(phone, h, { get: (k: string) => copy(this.store[k]) ?? null, set: (k: string, v: any) => { this.store[k] = copy(v) }, remove: (k: string) => { delete this.store[k] } }, { get: (k: string) => k === "notion_token" ? "x" : null },
-      { getAll: async () => w.evs.map(e => ({ title: e.title, startDate: new Date(`${e.day}T${e.tm || "00:00"}:00`), endDate: new Date(`${e.day}T${e.tm || "23:59"}:30`), isAllDay: !e.tm, calendar: { title: "Home" } })) },
+      { getAll: async () => w.evs.map(e => ({ title: e.title, startDate: new Date(`${e.day}T${e.tm || "00:00"}:00`), endDate: new Date(`${e.day}T${e.tm || "23:59"}:30`), isAllDay: !e.tm, calendar: { title: "Home" } })).concat((w.hol ?? []).map(day => ({ title: "Purim", startDate: new Date(`${day}T00:00:00`), endDate: new Date(`${day}T23:59:30`), isAllDay: true, calendar: { title: "Jewish Holidays" } }))) },
       async (u: string, o: any) => { if (w.offline) throw new Error("offline"); const b = JSON.parse(o.body), json = async (v: any) => v
         if (o.method === "PATCH") { w.tasks.find(t => t.id === u.split("/").pop())!.done = b.properties.Done.checkbox; return { ok: true, json: () => json({}) } }
         const f = JSON.stringify(b.filter ?? {}), done = f.includes("last_edited_time"), events = !done && f.includes("on_or_after")

@@ -2,16 +2,19 @@
 // Tap a tile = wear it. Looks like the Life Dashboard Styler.
 import { Widget, VStack, HStack, ZStack, Text, Spacer, Button, Image, RoundedRectangle } from "scripting"
 import { TABS, Tab, St, layers, thumb, tileItem, isOn, isFav, rating, isBasic } from "./styler_lib"
+import { N, two } from "./lib"
 import { getSt, imgPath } from "./styler_store"
 import { StylerTap, StylerTab, StylerReset, StylerRandom, StylerFav, StylerRate } from "./app_intents"
 
-const S = { bg: "#1b1b1d", tab: "#2a2a2d", on: "#3b82f6", edge: "#3a3a3e", btn: "rgba(40,40,44,0.78)", text: "#ffffff", dim: "#8a8a8a" }
+const same = (c: string) => two(c, c)
+// The photo tiles stay white in dark mode too: the clothes photos were made for a white background, and black trousers would vanish on a dark one.
+const S = { bg: two("#1b1b1d", N.bg), tab: two("#2a2a2d", N.chip), on: two("#3b82f6", N.btn), ring: two("#3b82f6", N.pri), edge: two("#3a3a3e", N.line), tile: same("#ffffff"), btn: same("rgba(40,40,44,0.78)"), no: same("rgba(220,60,60,0.85)"), yes: same("rgba(34,160,90,0.85)"), sign: two("label", N.tx), text: two("#ffffff", N.tx), dim: two("#8a8a8a", N.mut) }
 
-function Round({ label, intent, on }: { label: string; intent: any; on?: string }) {
+function Round({ label, intent, on }: { label: string; intent: any; on?: any }) {
   return <Button buttonStyle="plain" intent={intent}>
     <ZStack frame={{ width: 30, height: 30 }}>
       <RoundedRectangle cornerRadius={15} fill={on ?? S.btn} />
-      <Text font={14}>{label}</Text>
+      <Text font={14} foregroundStyle={S.sign}>{label}</Text>
     </ZStack>
   </Button>
 }
@@ -30,8 +33,8 @@ function Figure({ st, w, h }: { st: St; w: number; h: number }) {
       <HStack spacing={5}>
         <Round label="🎲" intent={StylerRandom()} />
         <Spacer />
-        {basic ? null : <Round label="👎" intent={StylerRate(-1)} on={r < 0 ? "rgba(220,60,60,0.85)" : undefined} />}
-        {basic ? null : <Round label="👍" intent={StylerRate(1)} on={r > 0 ? "rgba(34,160,90,0.85)" : undefined} />}
+        {basic ? null : <Round label="👎" intent={StylerRate(-1)} on={r < 0 ? S.no : undefined} />}
+        {basic ? null : <Round label="👍" intent={StylerRate(1)} on={r > 0 ? S.yes : undefined} />}
       </HStack>
     </VStack>
   </ZStack>
@@ -41,8 +44,8 @@ function Tile({ st, tab, id, w, h }: { st: St; tab: Tab; id: string; w: number; 
   const on = isOn(st, tab, id)
   return <Button buttonStyle="plain" intent={StylerTap({ tab, id })}>
     <ZStack frame={{ width: w, height: h }}>
-      <RoundedRectangle cornerRadius={9} fill={on ? S.on : S.edge} />
-      <RoundedRectangle cornerRadius={7.5} fill="#ffffff" frame={{ width: w - 4, height: h - 4 }} />
+      <RoundedRectangle cornerRadius={9} fill={on ? S.ring : S.edge} />
+      <RoundedRectangle cornerRadius={7.5} fill={S.tile} frame={{ width: w - 4, height: h - 4 }} />
       <Image filePath={imgPath(thumb(tileItem(st, id)))} resizable scaleToFit frame={{ width: w * .8, height: h * .8 }} />
     </ZStack>
   </Button>

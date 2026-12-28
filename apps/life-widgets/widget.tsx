@@ -11,7 +11,7 @@ const isCal = /cal|home|month/i.test(Widget.parameter ?? ""), isStyler = (Widget
 const isHome = isCal && large
 const T = todayKey()
 const W = (Widget.displaySize?.width ?? 338) - 22, H = (Widget.displaySize?.height ?? 354) - 22
-const pill = (bg: string) => ({ background: bg, clipShape: { type: "rect", cornerRadius: 6 } as any })
+const pill = (bg: any) => ({ background: bg, clipShape: { type: "rect", cornerRadius: 6 } as any })
 
 function Header({ title, right }: { title: string; right?: any }) {
   return <HStack spacing={6} frame={{ height: 20 }}>
@@ -28,10 +28,10 @@ function TaskRow({ t }: { t: Row }) {
   const meta = late ? `${late}d` : t.tm ?? (t.due && t.due > T ? dayLabel(t.due) : "")
   return <HStack spacing={0} frame={wide(21)} {...pill(C.row)}>
     <Button buttonStyle="plain" intent={ToggleTask({ id: t.id, done: !t.done, t })}>
-      <HStack padding={{ leading: 6 }} frame={{ width: 34, height: 21, alignment: "leading" }} background={C.row}><Image systemName={t.done ? "checkmark.square.fill" : "square"} font={13} foregroundStyle={t.done ? C.today : C.dim} /></HStack>
+      <HStack padding={{ leading: 6 }} frame={{ width: 34, height: 21, alignment: "leading" }} background={C.row}><Image systemName={t.done ? "checkmark.square.fill" : "square"} font={13} foregroundStyle={t.done ? C.today : C.box} /></HStack>
     </Button>
     <Button buttonStyle="plain" intent={Stay({ id: t.id })}><HStack spacing={7} padding={{ trailing: 6 }} frame={wide(21)} background={C.row}>
-      <Text font={12} lineLimit={1} foregroundStyle={t.done ? C.dim : C.text} strikethrough={t.done ? C.dim : undefined}>{t.n}</Text>
+      <Text font={12} lineLimit={1} foregroundStyle={t.done ? C.dim : C.text} strikethrough={t.done ? C.strike : undefined}>{t.n}</Text>
       <Spacer />
       {meta && !t.done ? <Text font={10} foregroundStyle={late ? C.over : C.dim}>{meta}</Text> : null}
       {small || t.done ? null : <Text font={10} foregroundStyle={C.dim}>{TOPICS[t.tp] ?? "•"}</Text>}
@@ -39,11 +39,11 @@ function TaskRow({ t }: { t: Row }) {
     {t.done ? <Button buttonStyle="plain" intent={ToggleTask({ id: t.id, done: false, t })}><Text font={11} fontWeight="semibold" lineLimit={1} foregroundStyle={C.left} padding={{ trailing: 8 }} frame={{ width: 52, height: 21, alignment: "trailing" }} background={C.row}>Undo</Text></Button> : null}
   </HStack>
 }
-function GroupHead({ label, n, color, ic }: { label: string; n: number; color: string; ic: string }) {
+function GroupHead({ label, n, color, ic }: { label: string; n: number; color: any; ic: string }) {
   return <HStack spacing={5} frame={{ height: 14 }}>
     <Text font={10.5} foregroundStyle={color}>{ic}</Text>
-    <Text font={10.5} fontWeight="semibold" foregroundStyle="#b5b5b5">{label}</Text>
-    <Text font={9} fontWeight="bold" foregroundStyle={color} padding={{ horizontal: 5 }} background={({ [C.over]: "#4a2e2c", [C.task]: "#2b3646" } as any)[color] ?? "#363636"} clipShape={{ type: "rect", cornerRadius: 7 }}>{String(n)}</Text>
+    <Text font={10.5} fontWeight="semibold" foregroundStyle={C.group}>{label}</Text>
+    <Text font={9} fontWeight="bold" foregroundStyle={color} padding={{ horizontal: 5 }} background={color === C.over ? C.overBg : color === C.task ? C.taskBg : C.nBg} clipShape={{ type: "rect", cornerRadius: 7 }}>{String(n)}</Text>
     <Spacer />
   </HStack>
 }
@@ -51,18 +51,18 @@ const addURL = (day?: string) => Script.createRunURLScheme(Script.name, day && d
 function AddBar({ page, pages, pkey }: { page: number; pages: number; pkey: string }) {
   return <HStack spacing={5} frame={{ height: 28 }}>
     <Link url={addURL()}>
-      <HStack padding={{ horizontal: 9 }} frame={wide(28)} background="#1a1a1a" clipShape={{ type: "rect", cornerRadius: 8 }}>
+      <HStack padding={{ horizontal: 9 }} frame={wide(28)} background={C.bar} clipShape={{ type: "rect", cornerRadius: 8 }}>
         <Text font={12} foregroundStyle={C.dim}>＋ Add a task…</Text><Spacer />
       </HStack>
     </Link>
-    {pages > 1 ? <Button buttonStyle="plain" intent={Page({ key: pkey, to: page - 1 })}><Text font={13} foregroundStyle={page > 0 ? "#cfcfcf" : "#444"} frame={{ width: 26, height: 26 }} {...pill("#2c2c2c")}>‹</Text></Button> : null}
-    {pages > 1 ? <Button buttonStyle="plain" intent={Page({ key: pkey, to: page + 1 >= pages ? page : page + 1 })}><Text font={13} foregroundStyle={page + 1 < pages ? "#cfcfcf" : "#444"} frame={{ width: 26, height: 26 }} {...pill("#2c2c2c")}>›</Text></Button> : null}
+    {pages > 1 ? <Button buttonStyle="plain" intent={Page({ key: pkey, to: page - 1 })}><Text font={13} foregroundStyle={page > 0 ? C.turnTx : C.turnOff} frame={{ width: 26, height: 26 }} {...pill(C.turn)}>‹</Text></Button> : null}
+    {pages > 1 ? <Button buttonStyle="plain" intent={Page({ key: pkey, to: page + 1 >= pages ? page : page + 1 })}><Text font={13} foregroundStyle={page + 1 < pages ? C.turnTx : C.turnOff} frame={{ width: 26, height: 26 }} {...pill(C.turn)}>›</Text></Button> : null}
   </HStack>
 }
 function Tabs({ tab }: { tab: string }) {
-  return <HStack spacing={2} padding={2} background="#1a1a1a" clipShape={{ type: "rect", cornerRadius: 7 }}>
+  return <HStack spacing={2} padding={2} background={C.bar} clipShape={{ type: "rect", cornerRadius: 7 }}>
     {([["today", "Today"], ["next", "Next"], ["all", "All"]] as const).map(([k, l]) =>
-      <Button buttonStyle="plain" intent={SetTab(k)}><Text font={10} padding={{ horizontal: 7 }} frame={{ height: 18 }} foregroundStyle={tab === k ? C.text : C.dim} background={tab === k ? "#2f2f2f" : "#1a1a1a"} clipShape={{ type: "rect", cornerRadius: 5 }}>{l}</Text></Button>)}
+      <Button buttonStyle="plain" intent={SetTab(k)}><Text font={10} padding={{ horizontal: 7 }} frame={{ height: 18 }} foregroundStyle={tab === k ? C.text : C.dim} background={tab === k ? C.tabOn : C.bar} clipShape={{ type: "rect", cornerRadius: 5 }}>{l}</Text></Button>)}
   </HStack>
 }
 let NEXT_HIDE: number | null = null // when a just-ticked task should disappear (redraw then)
@@ -88,7 +88,7 @@ async function TasksWidget() {
       <HStack alignment="lastTextBaseline" spacing={4}><Text font={28} fontWeight="bold" foregroundStyle={C.text}>{String(left)}</Text><Text font={11} foregroundStyle={C.dim}>left today</Text></HStack>
       {L.slice(0, 2).map(t => <TaskRow t={t} />)}
       <Spacer />
-      <Link url={addURL()}><Text font={11} foregroundStyle={C.dim} padding={{ horizontal: 8 }} frame={wide(22, "leading")} background="#1a1a1a" clipShape={{ type: "rect", cornerRadius: 7 }}>＋ Add</Text></Link>
+      <Link url={addURL()}><Text font={11} foregroundStyle={C.dim} padding={{ horizontal: 8 }} frame={wide(22, "leading")} background={C.bar} clipShape={{ type: "rect", cornerRadius: 7 }}>＋ Add</Text></Link>
     </VStack>
   }
   const per = large ? Math.max(6, Math.floor((H - 20 - 30 - 3 * 16) / 23)) : 3, key = fam + tab, pages = Math.max(1, Math.ceil(L.length / per)), page = Math.min(ui.page[key] ?? 0, pages - 1)
@@ -113,7 +113,7 @@ async function TasksWidget() {
 }
 
 // Calendar sources that could not be read: their last good list is shown, so say since when
-const EvWarn = () => { const w = evWarn(); return w ? <Text font={9.5} lineLimit={1} foregroundStyle="#e9b35c">⚠ {w}</Text> : null }
+const EvWarn = () => { const w = evWarn(); return w ? <Text font={9.5} lineLimit={1} foregroundStyle={C.warn}>⚠ {w}</Text> : null }
 // medium widget has room for one warning line only
 const ErrLine = ({ err, lines = 2 }: { err?: string; lines?: number }) => err ? <Text font={10} lineLimit={lines} foregroundStyle={C.over}>⚠ Tasks: {err.includes("No Notion token") ? "no Notion token. Open LifeWidgets → Save and test" : err}</Text> : null
 
@@ -130,8 +130,8 @@ function CalAdd({ sel: picked }: { sel: string }) {
   const sel = picked < T ? T : picked // a new task never starts out overdue
   const lbl = sel === T ? "＋ Add a task…" : `＋ Add to ${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][new Date(sel + "T12:00:00").getDay()]}, ${shortDate(sel)}…`
   return <Link url={addURL(sel)}>
-    <HStack padding={{ horizontal: 9 }} frame={wide(28)} background="#1a1a1a" clipShape={{ type: "rect", cornerRadius: 8 }}>
-      <Text font={12} foregroundStyle={C.dim}>{lbl}</Text><Spacer /><Text font={10} foregroundStyle="#5d5d5d">{sel === T ? "Today" : shortDate(sel)}</Text>
+    <HStack padding={{ horizontal: 9 }} frame={wide(28)} background={C.bar} clipShape={{ type: "rect", cornerRadius: 8 }}>
+      <Text font={12} foregroundStyle={C.dim}>{lbl}</Text><Spacer /><Text font={10} foregroundStyle={C.addDay}>{sel === T ? "Today" : shortDate(sel)}</Text>
     </HStack>
   </Link>
 }
@@ -144,10 +144,10 @@ function Cell({ k, evs, rows, sel, which, h, w }: { k: string; evs: Ev[]; rows: 
   const marks = marksOn(rows, k)
   const isT = k === T, isS = k === sel && !isT
   return <Button buttonStyle="plain" intent={CalDay({ which, day: k })} frame={{ width: w, height: h }}>
-    <VStack spacing={2} frame={{ width: w, height: h }} background={isS ? "#2a2a2a" : C.bg} clipShape={{ type: "rect", cornerRadius: 6 }}
-      overlay={isT ? <RoundedRectangle cornerRadius={6} stroke={{ shapeStyle: "#2d5d96", strokeStyle: { lineWidth: 1 } }} /> : undefined}>
+    <VStack spacing={2} frame={{ width: w, height: h }} background={isS ? C.sel : C.bg} clipShape={{ type: "rect", cornerRadius: 6 }}
+      overlay={isT ? <RoundedRectangle cornerRadius={6} stroke={{ shapeStyle: C.ring, strokeStyle: { lineWidth: 1 } }} /> : undefined}>
       {which === "week" ? <Text font={8.5} foregroundStyle={C.dim}>{["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"][d.getDay()]}</Text> : null}
-      <Text font={10.5} fontWeight={isT ? "bold" : "regular"} foregroundStyle={hol ? C.hol : isT ? "#ffffff" : k < T ? "#6f6f6f" : "#d4d4d4"}>{String(d.getDate())}</Text>
+      <Text font={10.5} fontWeight={isT ? "bold" : "regular"} foregroundStyle={hol ? C.hol : isT ? C.white : k < T ? C.past : C.num}>{String(d.getDate())}</Text>
       <HStack spacing={2} frame={{ height: 4 }}>
         {hasEv ? <Circle fill={C.ev} frame={{ width: 4, height: 4 }} /> : null}
         {marks.map(m => <Circle fill={m.red ? C.over : C.task} frame={{ width: 4, height: 4 }} />)}
@@ -192,8 +192,8 @@ async function homeView() {
   return <HomeWidget evs={evs} rows={rows} done={doneToday(rows.filter(t => t.done).map(t => t.id))} warn={warn} size={{ width: Widget.displaySize?.width ?? 338, height: Widget.displaySize?.height ?? 354 }} />
 }
 async function main() {
-  if (isStyler) { Widget.present(<VStack widgetBackground={{ light: STYLER_BG, dark: STYLER_BG }}>{StylerWidget()}</VStack>, { reloadPolicy: { policy: "never" } } as any); return }
+  if (isStyler) { Widget.present(<VStack widgetBackground={STYLER_BG}>{StylerWidget()}</VStack>, { reloadPolicy: { policy: "never" } } as any); return }
   const view = isHome ? await homeView() : isCal ? await CalendarWidget() : await TasksWidget()
-  Widget.present(<VStack widgetBackground={{ light: isHome ? HOME_BG : C.bg, dark: isHome ? HOME_BG : C.bg }}>{view}</VStack>, { reloadPolicy: { policy: "after", date: new Date(Math.min(Date.now() + 15 * 60e3, new Date(addDays(T, 1) + "T00:00:30").getTime(), NEXT_HIDE ? NEXT_HIDE + 500 : Infinity, isHome && donePage() ? doneUntil() + 500 : Infinity)) } })
+  Widget.present(<VStack widgetBackground={isHome ? HOME_BG : C.bg}>{view}</VStack>, { reloadPolicy: { policy: "after", date: new Date(Math.min(Date.now() + 15 * 60e3, new Date(addDays(T, 1) + "T00:00:30").getTime(), NEXT_HIDE ? NEXT_HIDE + 500 : Infinity, isHome && donePage() ? doneUntil() + 500 : Infinity)) } })
 }
 main()

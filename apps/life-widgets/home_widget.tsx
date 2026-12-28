@@ -1,11 +1,15 @@
-// Large widget, Parameter "home": the Life Dashboard's Home on the phone. Same colours, squares and list as the dashboard, which is light only.
+// Large widget, Parameter "home": the Life Dashboard's Home on the phone. Same colours, squares and list as the dashboard, in light and in dark.
 import { Script, VStack, HStack, Text, Spacer, Button, Link, Image, RoundedRectangle } from "scripting"
-import { Ev, Row, wide, getUI, todayKey, addDays, donePage, DONE_KEY, getFold } from "./lib"
+import { N, two, Ev, Row, wide, getUI, todayKey, addDays, donePage, DONE_KEY, getFold } from "./lib"
 import { Data, Entry, Group, NAMES, ROW, LOW, MORE, HEADER, TALL, evsOn, holOn, lateDays, marksOn, chipsOn, pick, heads, layout, monthGrid, weekPlan, rowH, fit, emWidth, shortTitle, plain, isHe } from "./home_lib"
 import { ToggleTask, Stay, CalDay, CalMonth, Page, Refresh, Fold } from "./app_intents"
 
-export const HOME_BG = "#ffffff"
-const P = { bg: HOME_BG, tx: "#18181b", mut: "#71717a", more: "#63636b", line: "#dfdfe6", pri: "#1d5fd6", priCnt: "#1d4ed8", priBg: "#dde9fc", red: "#b91c1c", cnt: "#b42318", redBg: "#fde4e4", chip: "#f1f1f4", chipTx: "#3f3f46", hol: "#e8780a", box: "#c9c9cf", bar: "#a1a1aa", ring: "#a1a1aa" }
+export const HOME_BG = two("#ffffff", N.bg)
+const P = {
+  bg: HOME_BG, tx: two("#18181b", N.tx), mut: two("#71717a", N.mut), more: two("#63636b", N.mut), line: two("#dfdfe6", N.line), pri: two("#1d5fd6", N.pri), btn: two("#1d5fd6", N.btn), onBtn: two("#ffffff", N.white), priCnt: two("#1d4ed8", N.pri), priBg: two("#dde9fc", N.priBg), red: two("#b91c1c", N.red), cnt: two("#b42318", N.red), redBg: two("#fde4e4", N.redBg),
+  chip: two("#f1f1f4", N.chip), chipTx: two("#3f3f46", N.chipTx), sel: two("#f1f1f4", N.sel), selChip: two("#ffffff", N.on), hol: two("#e8780a", N.hol), box: two("#c9c9cf", N.soft), bar: two("#a1a1aa", N.mut), ring: two("#a1a1aa", N.soft),
+  strike: "#71717a", // the line through a word takes one colour only
+}
 const EMO: Record<string, string> = { Finance: "💰", Code: "💻", "Job Search": "💼", Admin: "📋", Health: "❤️", Home: "🏠", Other: "📌" }
 const DN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 const at = (k: string) => new Date(k + "T12:00:00"), dn = (k: string) => DN[at(k).getDay()], dd = (k: string) => String(at(k).getDate())
@@ -18,7 +22,7 @@ const LEAD = 44, PAD = 12, BOX = PAD + 24
 const Edge = ({ children }: any) => <HStack spacing={0} padding={{ leading: PAD }} frame={{ maxWidth: "infinity", alignment: "leading" }}>{children}</HStack>
 const Line = () => <RoundedRectangle cornerRadius={0} fill={P.line} frame={wide(1)} />
 const Gap = ({ h }: { h: number }) => <Spacer frame={{ height: h }} />
-const Title = ({ s, color, strike }: { s: string; color: string; strike?: boolean }) => <Text font={13} lineLimit={1} strikethrough={strike ? P.mut : undefined} foregroundStyle={color} frame={{ maxWidth: "infinity", alignment: "leading" }}>{plain(s)}</Text>
+const Title = ({ s, color, strike }: { s: string; color: any; strike?: boolean }) => <Text font={13} lineLimit={1} strikethrough={strike ? P.strike : undefined} foregroundStyle={color} frame={{ maxWidth: "infinity", alignment: "leading" }}>{plain(s)}</Text>
 function Lined({ h, line, children }: any) {
   return <VStack spacing={0} frame={wide(h)}>{line ? <Edge><Line /></Edge> : null}<HStack spacing={0} frame={wide(h - 1)} background={P.bg}>{children}</HStack></VStack>
 }
@@ -99,7 +103,7 @@ function Head({ title, sel, away }: { title: string; sel: string; away: boolean 
       : <Text font={12.5} fontWeight="semibold" foregroundStyle={P.tx} lineLimit={1}>{`${dn(sel)} ${dd(sel)}`}</Text>}
     <Button buttonStyle="plain" intent={Refresh()}><HStack frame={{ width: 34, height: 30 }} background={P.bg}><Image systemName="arrow.clockwise" font={12} foregroundStyle={P.chipTx} /></HStack></Button>
     <Link url={Script.createRunURLScheme(Script.name, sel > T ? { add: "1", day: sel } : { add: "1" })}>
-      <HStack frame={{ width: 30, height: 30 }} background={P.pri} clipShape={r(15)}><Image systemName="plus" font={13} foregroundStyle="#ffffff" /></HStack></Link>
+      <HStack frame={{ width: 30, height: 30 }} background={P.btn} clipShape={r(15)}><Image systemName="plus" font={13} foregroundStyle={P.onBtn} /></HStack></Link>
   </HStack>
 }
 // A count in a soft box: blue = open tasks, red = overdue
@@ -112,10 +116,10 @@ function Square({ k, d, sel, w, h, evLines }: { k: string; d: Data; sel: string;
   const { names, rest } = chipsOn(d.evs, k, evLines), side = rest > 0 && evLines === 1 // one line only: the rest stands beside the name
   const long = `+${rest} more`, more = <Text font={9.5} fontWeight="medium" lineLimit={1} foregroundStyle={P.more} padding={{ leading: side ? 0 : 2 }} frame={side ? { height: 13 } : { width: w - 3, height: 11, alignment: "leading" }}>{side || emWidth(long) * 9.8 > w - 5 ? `+${rest}` : long}</Text>
   const cw = w - 6 - (side ? rest > 9 ? 19 : 14 : 0)
-  const chip = (s: string) => <Text font={9.5} lineLimit={1} foregroundStyle={P.chipTx} padding={{ horizontal: 2 }} frame={{ width: cw, height: 13, alignment: isHe(s) ? "trailing" : "leading" }} background={isS ? P.bg : P.chip}>{fit(plain(s), cw - 4, 9.5)}</Text>
+  const chip = (s: string) => <Text font={9.5} lineLimit={1} foregroundStyle={P.chipTx} padding={{ horizontal: 2 }} frame={{ width: cw, height: 13, alignment: isHe(s) ? "trailing" : "leading" }} background={isS ? P.selChip : P.chip}>{fit(plain(s), cw - 4, 9.5)}</Text>
   return <Button buttonStyle="plain" intent={CalDay({ which: "month", day: k })} frame={{ width: w, height: h }}>
     <VStack spacing={0} frame={{ width: w, height: h }}>
-      <VStack alignment="leading" spacing={0} padding={{ leading: 3, top: 1 }} frame={{ width: w, height: h - (isT ? 2 : 0), alignment: "topLeading" }} background={isS ? P.chip : P.bg}
+      <VStack alignment="leading" spacing={0} padding={{ leading: 3, top: 1 }} frame={{ width: w, height: h - (isT ? 2 : 0), alignment: "topLeading" }} background={isS ? P.sel : P.bg}
         overlay={isS && !isT ? <RoundedRectangle cornerRadius={0} stroke={{ shapeStyle: P.ring, strokeStyle: { lineWidth: 1 } }} /> : undefined}>
         <HStack spacing={!two ? 3 : marks.some(m => m.n > 9) ? 1.5 : 2} frame={{ height: 14 }}>
           <Text font={12} fontWeight={isT || isS || hol ? "bold" : "regular"} foregroundStyle={isT ? P.pri : hol ? P.hol : P.tx}>{dd(k)}</Text>

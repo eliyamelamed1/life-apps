@@ -16,7 +16,15 @@ async function tasksDs(): Promise<string> {
   const t = token(); if (!t) throw new Error("No Notion token. Open the LifeWidgets script once to set it up.")
   return findTasksDs(t)
 }
-export const C = { bg: "#1f1f1f", row: "#262626", text: "#ececec", dim: "#8a8a8a", task: "#5b93dc", over: "#ff7369", ev: "#9085e9", evT: "#d6d1ff", hol: "#e8c98c", holDot: "#d9b26a", today: "#3987e5", left: "#9ac2ec" }
+// Every colour is a pair: iPhone shows the first in light mode and the second in dark mode, by its own setting. N = the dashboard's dark colours.
+export const two = (light: string, dark: string) => ({ light, dark })
+export const N = { bg: "#1c1c1e", tx: "#f4f4f5", mut: "#a1a1aa", soft: "#8a8a93", pri: "#5b9bff", priBg: "#1d2a40", red: "#f28b82", redBg: "#3b2422", chip: "#2c2c30", line: "#2e2e33", btn: "#2f6fe0", sel: "#323238", on: "#4a4a50", chipTx: "#d4d4d8", off: "#6b6b74", hol: "#f0b35e", white: "#ffffff" }
+// Tasks and Calendar widgets. They are dark in light mode too, in their own colours.
+export const C = {
+  bg: two("#1f1f1f", N.bg), row: two("#262626", N.chip), text: two("#ececec", N.tx), dim: two("#8a8a8a", N.mut), box: two("#8a8a8a", N.soft), task: two("#5b93dc", N.pri), over: two("#ff7369", N.red), ev: two("#9085e9", N.mut), evT: two("#d6d1ff", N.tx), hol: two("#e8c98c", N.hol), holDot: two("#d9b26a", N.hol), today: two("#3987e5", N.pri), left: two("#9ac2ec", N.pri),
+  bar: two("#1a1a1a", N.chip), group: two("#b5b5b5", N.mut), overBg: two("#4a2e2c", N.redBg), taskBg: two("#2b3646", N.priBg), nBg: two("#363636", N.chip), turn: two("#2c2c2c", N.chip), turnTx: two("#cfcfcf", N.tx), turnOff: two("#444", N.off), tabOn: two("#2f2f2f", N.on), warn: two("#e9b35c", N.hol), addDay: two("#5d5d5d", N.mut), sel: two("#2a2a2a", N.chip), ring: two("#2d5d96", N.pri), num: two("#d4d4d4", N.tx), past: two("#6f6f6f", N.soft), white: two("#ffffff", N.white),
+  strike: "#8a8a8a", // the line through a word takes one colour only
+}
 export const TOPICS: Record<string, string> = { "Finance": "$", "Code": "{ }", "Job Search": "💼", "Admin": "📄", "Health": "⚕", "Home": "⌂", "Other": "•" }
 const TAGS: [RegExp, string][] = [[/^(job|work|cv|עבודה|ראיון)/i, "Job Search"], [/^(health|doc|רופא|בריאות)/i, "Health"], [/^(home|בית)/i, "Home"], [/^(code|dev|קוד)/i, "Code"], [/^(fin|money|כסף|כספים)/i, "Finance"], [/^(admin|טופס|מסמך)/i, "Admin"], [/^(other|אחר)/i, "Other"]]
 // Events = big occasions only (appointments stay tasks). Holidays = holiday calendars.

@@ -32,6 +32,10 @@ New version: raise `version` in `script.json`, run `node --experimental-strip-ty
 
 Large widget, same look as the Life Dashboard Home: the month, and the picked day's list under it. Beside a date, a blue box counts open tasks; on today a red box counts everything overdue, and days that are over have none (overdue rows show how late, "3d"); the first event is under it, then "+N" more. Tap a day = its list; tap its box = done (a tap on the name does nothing; it stays a minute with Undo); "N more" = the next items (the day's other events first), Back = one page back; "Done today · N" = what was finished today (Status Done and edited today), its box opens a task again, it closes by itself after two minutes; ＋ = add a task to the picked day. The list has the dashboard's groups (Events, Overdue, Tasks): every group that has something shows its header, always, on every page; a tap on it closes or opens the group (it stays so after a refresh), and today's tasks always get rows beside the overdue ones. Smaller sizes show the week or the next event. The logic is in `home_lib.ts`, the drawing in `home_widget.tsx`.
 
+## Dark mode
+
+Every colour is a pair, `two(light, dark)` in `lib.ts`, so iPhone picks by its own setting with no reload. `N` holds the dashboard's dark colours. Tasks, Calendar and Styler are dark in light mode too, in their own colours; in dark mode they use the same ones as Home. The line through a finished task takes one plain colour (Scripting has no pair for it). `tests/test_dark.ts` checks every widget, size and state: both colours there, light as it was, words at least 4.5:1 in dark.
+
 ## Styler widget
 
 Large widget, same look as the Life Dashboard Styler: the figure with ☆ (favorite), ⟲ (basic outfit), 🎲 (a random green look), 👎 👍; tabs 👕 🎽 (tank tops, worn in the shirt's place) 🧥 👖 👟 🕶️ and a 3×3 grid. Tap a tile = wear it; tap a worn jacket or extra again = take it off; tap the worn J&J tee again = next color. Looks are scored by the shared [styler-scorer](../styler-scorer) (`styler_scorer.ts` is an exact copy; `tools/sync_scorer.ts` refreshes it).
