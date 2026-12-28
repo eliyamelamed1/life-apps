@@ -83,16 +83,25 @@ const TO_BOTTOM = `
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
-export async function connect(server, udid) {
+export async function connect(server, udid, pause = 15000) {
   const call = async (method, path, body) => {
     const res = await fetch(server + path, { method, body: body && JSON.stringify(body), headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(240000) })
     const { value } = await res.json()
     if (!res.ok) throw new Error(`${method} ${path}: ${value?.error} ${value?.message}`)
     return value
   }
-  const { sessionId } = await call('POST', '/session', {
-    capabilities: { alwaysMatch: { browserName: 'safari', platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceUDID': udid } },
-  })
+  const wanted = { capabilities: { alwaysMatch: { browserName: 'safari', platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceUDID': udid } } }
+  let sessionId
+  // the first launch of the simulator's Safari sometimes takes longer than safaridriver waits
+  for (let attempt = 1; !sessionId; attempt++) {
+    try {
+      sessionId = (await call('POST', '/session', wanted)).sessionId
+    } catch (e) {
+      if (attempt === 3) throw e
+      console.error(`attempt ${attempt}: ${e.message}`)
+      await sleep(pause)
+    }
+  }
   const s = `/session/${sessionId}`
   return {
     go: (url) => call('POST', `${s}/url`, { url }),

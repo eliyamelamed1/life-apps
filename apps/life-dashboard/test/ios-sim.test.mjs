@@ -88,3 +88,19 @@ test('a failed tap is the page\'s fault only when the tab is covered or dead eve
   assert.match(tapProblem({ ok: false, jsOk: false, covered: '' }), /does not open/)
   assert.equal(tapProblem({ ok: false, jsOk: true, covered: '' }), null)
 })
+
+test('Safari that is slow to start gets two more tries', async () => {
+  let calls = 0
+  const server = createServer((req, res) => {
+    calls += 1
+    res.statusCode = calls < 3 ? 500 : 200
+    res.end(JSON.stringify({ value: calls < 3 ? { error: 'session not created', message: 'timed out' } : { sessionId: 's2' } }))
+  })
+  await new Promise((r) => server.listen(0, r))
+  try {
+    await connect(`http://127.0.0.1:${server.address().port}`, 'UDID', 0)
+  } finally {
+    server.close()
+  }
+  assert.equal(calls, 3)
+})
