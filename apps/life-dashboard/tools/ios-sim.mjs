@@ -65,12 +65,22 @@ const METRICS = `
   const clipped = (e) => { for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) if (getComputedStyle(p).overflowX !== 'visible') return true; return false }
   const wide = all.filter((e) => e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().right > w + 1 && !clipped(e))
   const down = Math.max(de.scrollHeight - innerHeight, 0, ...all.filter((e) => scrolls(e, 'Y')).map((e) => e.scrollHeight - e.clientHeight))
+  const name = (e) => e.tagName.toLowerCase() + '.' + String(e.getAttribute('class') || '').split(' ')[0]
+  const scrollers = [
+    ...(de.scrollHeight - innerHeight > 1 ? ['document +' + (de.scrollHeight - innerHeight)] : []),
+    ...all.filter((e) => scrolls(e, 'Y') && e.scrollHeight - e.clientHeight > 1).map((e) => name(e) + ' +' + (e.scrollHeight - e.clientHeight)),
+  ].slice(0, 6)
+  const boxes = ['document ' + de.scrollHeight, ...['.app', '.main', '.agl', 'nav.pnav'].flatMap((css) => {
+    const r = document.querySelector(css)?.getBoundingClientRect()
+    return r ? [css + ' ' + Math.round(r.height) + ' from ' + Math.round(r.top) + ' to ' + Math.round(r.bottom)] : []
+  })]
   const rgb = [document.body, de].map((e) => getComputedStyle(e).backgroundColor.match(/[\\d.]+/g).map(Number)).find((c) => c[3] !== 0) || [255, 255, 255]
   return {
     width: w, height: innerHeight,
     sideways: Math.max(de.scrollWidth - w, 0),
     wide: wide.slice(0, 4).map((e) => e.tagName.toLowerCase() + '.' + String(e.getAttribute('class') || '').split(' ')[0]),
     down: Math.round(down),
+    scrollers, boxes,
     below: down > 8 ? all.filter((e) => !e.firstElementChild && e.textContent.trim() && e.getBoundingClientRect().top < innerHeight + down && e.getBoundingClientRect().bottom > innerHeight + 1).slice(0, 4).map((e) => e.textContent.trim().slice(0, 30)) : [],
     text: (document.getElementById('root')?.innerText || '').trim().length,
     lum: (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255,
@@ -163,12 +173,14 @@ export async function check({ driver, base, out, appearances, setAppearance, sho
   return report
 }
 
-const summary = (r, device) =>
+export const summary = (r, device) =>
   [
     `## iOS Simulator: ${device}, demo data only`,
     '| page | theme | screen | scroll down | problems |',
     '| --- | --- | --- | --- | --- |',
     ...r.pages.map((p) => `| ${p.page} | ${p.appearance} | ${p.width}x${p.height} | ${p.down}px${p.below?.length ? ` (below: ${p.below.join(' / ')})` : ''} | ${p.problems.join('; ') || '-'} |`),
+    '',
+    ...r.pages.filter((p) => p.down > 8).flatMap((p) => [`${p.page} ${p.appearance} scrolls: ${p.scrollers?.join(', ')}`, `${p.page} ${p.appearance} boxes: ${p.boxes?.join(', ')}`]),
     '',
     `Tab taps: ${r.taps.filter((t) => t.ok).length}/${r.taps.length} opened by a WebDriver tap.`,
     ...r.taps.filter((t) => !t.ok || t.covered).map((t) => `- ${t.appearance} ${t.tab}: tap ${t.ok ? 'ok' : 'did not open'}, click from code ${t.jsOk === null ? 'not needed' : t.jsOk ? 'opens' : 'does not open'}, covered by ${t.covered || 'nothing'}, the tap: ${t.landed} ${t.error}`),

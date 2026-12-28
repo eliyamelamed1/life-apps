@@ -5,7 +5,7 @@ import { createServer } from 'node:http'
 import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { PAGES, urlFor, findProblems, connect, check, pickDevice, tapProblem } from '../tools/ios-sim.mjs'
+import { PAGES, urlFor, findProblems, connect, check, pickDevice, tapProblem, summary } from '../tools/ios-sim.mjs'
 
 const good = { width: 402, height: 700, sideways: 0, down: 0, wide: [], text: 500, lum: 1, dark: false, errors: [], nav: ['Progress'] }
 
@@ -103,4 +103,11 @@ test('Safari that is slow to start gets two more tries', async () => {
     server.close()
   }
   assert.equal(calls, 3)
+})
+
+test('the summary names what scrolls and how tall the boxes are', () => {
+  const page = { ...good, page: 'home', appearance: 'light', down: 34, problems: [], scrollers: ['div.agl +34'], boxes: ['document 714', 'main 714 ends @714'] }
+  const text = summary({ pages: [page], taps: [] }, 'iPhone 17')
+  assert.match(text, /home light scrolls: div\.agl \+34/)
+  assert.match(text, /home light boxes: document 714, main 714 ends @714/)
 })
