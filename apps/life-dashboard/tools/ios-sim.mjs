@@ -132,7 +132,12 @@ export async function check({ driver, base, out, appearances, setAppearance, sho
     for (const page of PAGES) {
       await driver.go(urlFor(base, page, appearance))
       await sleep(settle)
-      const m = await driver.js(METRICS)
+      let m = await driver.js(METRICS)
+      // the first page after a theme change can be read before Safari has switched
+      if (m.dark !== (appearance === 'dark')) {
+        await sleep(settle)
+        m = await driver.js(METRICS)
+      }
       shot(`${out}/${appearance}-${page}.png`)
       if (m.down > 8) {
         await driver.js(TO_BOTTOM)

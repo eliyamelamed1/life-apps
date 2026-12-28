@@ -111,3 +111,15 @@ test('the summary names what scrolls and how tall the boxes are', () => {
   assert.match(text, /home light scrolls: div\.agl \+34/)
   assert.match(text, /home light boxes: document 714, main 714 ends @714/)
 })
+
+test('a theme that has not switched yet is measured once more', async () => {
+  let asked = 0
+  const driver = { go: async () => {}, tap: async () => {}, js: async (script) => {
+    if (script.includes('location.hash')) return '#/'
+    if (script.includes('__hits') || script.includes('elementFromPoint')) return ''
+    asked += 1
+    return { ...good, scrollers: [], boxes: [], dark: asked > 1, lum: asked > 1 ? 0.1 : 1 }
+  } }
+  const report = await check({ driver, base: 'http://h:1', out: mkdtempSync(join(tmpdir(), 'ios-')), appearances: ['dark'], setAppearance: () => {}, shot: () => {}, settle: 0 })
+  assert.deepEqual(report.pages.flatMap((p) => p.problems), [])
+})
