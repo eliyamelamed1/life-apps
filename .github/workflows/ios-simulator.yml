@@ -1,0 +1,51 @@
+# The dashboard's demo build (made-up data only) in the iOS Simulator's Safari.
+# Standard macOS runners are free for public repositories. Screenshots come out as the run's artifact.
+name: ios-simulator
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/ios-simulator-check-*']
+permissions:
+  contents: read
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      # this repo uses SHA-256 git objects, which actions/checkout cannot fetch (see ci.yml)
+      - name: Checkout
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://github.com/${{ github.repository }}"
+          git fetch -q --depth=1 origin "$GITHUB_REF"
+          git checkout -q FETCH_HEAD
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the demo
+        working-directory: apps/life-dashboard
+        run: |
+          npm ci --workspaces=false
+          npm run build
+      - name: Boot the iPhone 17 simulator
+        working-directory: apps/life-dashboard
+        run: |
+          UDID=$(node tools/ios-sim.mjs device)
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+      - name: Check every page
+        working-directory: apps/life-dashboard
+        run: |
+          npx vite preview --host 127.0.0.1 --port 4173 --strictPort > preview.log 2>&1 &
+          sudo safaridriver --enable
+          safaridriver -p 4444 > safaridriver.log 2>&1 &
+          sleep 5
+          node tools/ios-sim.mjs run "$UDID" http://127.0.0.1:4173 ios-shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-shots
+          path: |
+            apps/life-dashboard/ios-shots
+            apps/life-dashboard/*.log
