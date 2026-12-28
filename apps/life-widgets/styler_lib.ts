@@ -1,7 +1,9 @@
 // Styler widget logic: wardrobe catalog, tile taps, reset, random look, favorites, 👍/👎.
 // Same rules as the Life Dashboard Styler. No app APIs here (Storage is passed in), so tests run in Node.
 
-export type Tab = "t" | "l" | "b" | "s" | "a"
+export type Tab = "t" | "k" | "l" | "b" | "s" | "a"
+/** the outfit slot a tab dresses: Tank tops (k) dress the shirt slot */
+export const slotOf = (tab: Tab): "t" | "l" | "b" | "s" | "a" => tab === "k" ? "t" : tab
 export type Look = { t: string; l: string; b: string; s: string; a: string[] }
 export type Pref = { w: Record<string, number>; no: Record<string, 1>; yes: Record<string, 1>; mid: Record<string, 1>; fav: string[] }
 export type St = { look: Look; tab: Tab; jj: string; pref: Pref }
@@ -10,7 +12,8 @@ export type Score = (g: Look) => number
 /** J&J oversized tee: one tile, 8 colors (tap the tile again = next color) */
 export const FAMT = ["T04", "T16", "T06", "T15", "T09", "T08", "T07", "T05"]
 export const TABS: [Tab, string, string[]][] = [
-  ["t", "👕", ["JJ", "T02", "T03", "T10", "T11", "T13", "T14"]],
+  ["t", "👕", ["JJ", "T02", "T10", "T11", "T13", "T14"]],
+  ["k", "🎽", ["T03"]],
   ["l", "🧥", ["K01", "K02", "K03", "K04", "K05", "K06", "K07"]],
   ["b", "👖", ["J03", "J02", "J04", "J05", "P01", "P02"]],
   ["s", "👟", ["S02", "S05", "S01", "S03", "S04"]],
@@ -36,7 +39,7 @@ export const tileItem = (st: St, id: string) => id === "JJ" ? (FAMT.includes(st.
 export function isOn(st: St, tab: Tab, id: string) {
   if (tab === "a") return st.look.a.includes(id)
   if (id === "JJ") return FAMT.includes(st.look.t)
-  return st.look[tab] === id
+  return st.look[slotOf(tab) as "t" | "l" | "b" | "s"] === id
 }
 
 /** tap a tile: wear it. Tap a worn layer or extra again = take it off; tap the worn J&J tee again = next color */
@@ -45,7 +48,7 @@ export function select(st: St, tab: Tab, id: string): St {
   if (tab === "a") look.a = look.a.includes(id) ? look.a.filter(x => x !== id) : ACC.filter(x => x === id || look.a.includes(x))
   else if (tab === "t" && id === "JJ") { look.t = FAMT.includes(look.t) ? FAMT[(FAMT.indexOf(look.t) + 1) % FAMT.length] : jj; jj = look.t }
   else if (tab === "l") look.l = look.l === id ? "" : id
-  else look[tab] = id
+  else (look as any)[slotOf(tab)] = id
   return { ...st, look, jj, tab }
 }
 export const setTab = (st: St, tab: Tab): St => ({ ...st, tab })
@@ -114,9 +117,9 @@ export function allFiles(): string[] {
   for (const [tab, , ids] of TABS) for (const id of ids) {
     for (const it of id === "JJ" ? FAMT : [id]) {
       f.add(thumb(it))
-      if (tab === "t") f.add("top_" + it + ".webp"); else if (tab === "b") f.add(it + ".jpg"); else f.add(it + ".webp")
+      if (slotOf(tab) === "t") f.add("top_" + it + ".webp"); else if (tab === "b") f.add(it + ".jpg"); else f.add(it + ".webp")
     }
   }
-  for (const b of TABS[2][2]) f.add("S04_" + b + ".webp")
+  for (const b of TABS.find(x => x[0] === "b")![2]) f.add("S04_" + b + ".webp")
   return [...f].sort()
 }

@@ -78,4 +78,13 @@ for (const [name, size] of Object.entries(SIZES)) { const p = new Phone(world(1,
   const q = new Phone(world(0, 0, 0, SIZES["extra large"])); await q.draw(); ok(!q.list().heads.length && texts(q.view).includes("Nothing planned for this day."), "E7 an empty day: no headers, one line") }
 // E8 the smaller sizes and the Tasks widget still draw
 for (const [param, family] of [["home", "systemSmall"], ["home", "systemMedium"], ["tasks", "systemSmall"], ["tasks", "systemMedium"], ["tasks", "systemLarge"]]) { const p = new Phone({ ...world(2, 3, 3, [338, family === "systemLarge" ? 354 : 158]), param, family }); await p.draw(); ok(!!p.view && texts(p.view).length > 0, `E8 ${param}, ${family}`) }
+// E9 Styler: all six tabs fit in one line, every tile can be tapped, and the figure wears what was tapped
+{ const { walk } = await import("./e2e/phone.ts")
+  for (const [name, size] of Object.entries(SIZES)) { const p = new Phone({ ...world(0, 0, 0, size), param: "styler" }); await p.draw()
+    const taps = (n: string) => { const out: any[] = []; walk(p.view, x => { if (x.props.intent?.name === n) out.push(x) }); return out }, worn = () => { const out: string[] = []; walk(p.view, x => { const f = x.props.filePath?.split("/").pop(); if (f && !f.startsWith("w_")) out.push(f) }); return out }
+    const tabs = taps("StylerTab"), icons = tabs.map(x => texts(x).join("")); ok(icons.join(" ") === "👕 🎽 🧥 👖 👟 🕶️", `E9 ${name}: six tabs: ${icons.join(" ")}`)
+    const W = size[0] - 16, right = W - Math.round(W * .42) - 8, w = tabs.map(x => x.kids[0].props.frame.width), sum = w.reduce((a, b) => a + b, 0) + 4 * (w.length - 1); ok(sum <= right && Math.min(...w) >= 22, `E9 ${name}: the tabs fit (${sum} of ${right} pt)`)
+    let tiles = 0, off = 0; for (const t of tabs.map(x => x.props.intent)) { await t.run(); await p.draw(); for (const id of taps("StylerTap").map(x => x.props.intent.arg.id)) { const a = taps("StylerTap").find(x => x.props.intent.arg.id === id)!.props.intent; await a.run(); await p.draw(); tiles++; if (id !== "JJ" && !worn().some(f => f.includes(id))) off++ } }
+    ok(tiles === 28 && !off, `E9 ${name}: ${tiles} tiles tapped, each shows on the figure`)
+    await taps("StylerTab")[1].props.intent.run(); await p.draw(); await taps("StylerTap")[0].props.intent.run(); await p.draw(); ok(worn().includes("top_T03.webp") && !worn().some(f => /^top_/.test(f) && f !== "top_T03.webp"), `E9 ${name}: the tank top replaces the shirt`) } }
 console.log(fails ? `${fails} FAILED` : "ALL PASS"); if (fails) process.exit(1)

@@ -4,6 +4,7 @@ import { join } from "node:path"
 const dir = join(import.meta.dirname, "../..")
 const load = async () => (await import("esbuild" as any)).default ?? await import("esbuild" as any)
 const esbuild: any = await load().catch(() => { execFileSync("npm", ["install", "--no-save", "--no-package-lock", "--no-audit", "--no-fund", "--silent", "esbuild@0.28.2"], { cwd: join(dir, "../.."), stdio: "inherit" }); return load() })
+;(globalThis as any).FileManager = { appGroupDocumentsDirectory: "/group", existsSync: () => true }
 const NAMES = ["VStack", "HStack", "ZStack", "Text", "Spacer", "Button", "Link", "Image", "Circle", "RoundedRectangle"]
 const fake = { name: "scripting", setup(b: any) {
   b.onResolve({ filter: /^scripting$/ }, () => ({ path: "scripting", namespace: "fake" }))

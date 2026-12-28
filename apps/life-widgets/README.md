@@ -34,7 +34,7 @@ Large widget, same look as the Life Dashboard Home: the month, and the picked da
 
 ## Styler widget
 
-Large widget, same look as the Life Dashboard Styler: the figure with ☆ (favorite), ⟲ (basic outfit), 🎲 (a random green look), 👎 👍; tabs 👕 🧥 👖 👟 🕶️ and a 3×3 grid. Tap a tile = wear it; tap a worn jacket or extra again = take it off; tap the worn J&J tee again = next color. Looks are scored by the shared [styler-scorer](../styler-scorer) (`styler_scorer.ts` is an exact copy; `tools/sync_scorer.ts` refreshes it).
+Large widget, same look as the Life Dashboard Styler: the figure with ☆ (favorite), ⟲ (basic outfit), 🎲 (a random green look), 👎 👍; tabs 👕 🎽 (tank tops, worn in the shirt's place) 🧥 👖 👟 🕶️ and a 3×3 grid. Tap a tile = wear it; tap a worn jacket or extra again = take it off; tap the worn J&J tee again = next color. Looks are scored by the shared [styler-scorer](../styler-scorer) (`styler_scorer.ts` is an exact copy; `tools/sync_scorer.ts` refreshes it).
 
 The photos are personal, so this public repo holds them only encrypted (`styler_assets.ts`, SHA-256 counter-mode stream with a key check). The key never enters the repo. To update the photos: `python3 tools/prep_styler_images.py <src> <out>` then `node --experimental-strip-types tools/build_styler_pack.ts <out> <key_file>`.
 

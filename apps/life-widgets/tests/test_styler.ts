@@ -47,6 +47,18 @@ ok(st.tab === "s", "tapping a tile keeps its tab")
 ok(S.setTab(st, "a").tab === "a", "tab switch")
 const r0 = S.reset(st); ok(eq(S.layers(r0.look), ["BASE.jpg"]) && S.isBasic(r0.look), "⟲ = basic green outfit")
 
+// --- tank tops have a tab of their own, and still dress the shirt slot
+const kTab = S.TABS.find(x => x[0] === ("k" as any)), tTab = S.TABS.find(x => x[0] === "t")!
+ok(!!kTab && eq(kTab[2], ["T03"]) && !tTab[2].includes("T03"), "the tank top is in its own tab, and only there")
+ok(new Set(S.TABS.flatMap(x => x[2])).size === S.TABS.flatMap(x => x[2]).length && S.TABS.length === 6, "every item is in one tab, six tabs")
+{ let k = S.select(S.newState(), "l", "K03"); k = S.setTab(k, "k" as any); ok(!S.isOn(k, "k" as any, "T03"), "tank tops tab: not worn yet")
+  k = S.select(k, "k" as any, "T03"); ok(k.look.t === "T03" && k.look.l === "K03" && k.look.b === "J03" && k.tab === ("k" as any) && !("k" in k.look), "a tap wears it in the shirt's place, the rest stays")
+  ok(S.isOn(k, "k" as any, "T03") && !S.TABS.find(x => x[0] === "t")![2].some(id => S.isOn(k, "t", id)), "it is marked in its tab, and no shirt is")
+  ok(eq(S.layers(k.look), ["J03.jpg", "S02.webp", "top_T03.webp", "K03.webp"]), "the figure wears it under the jacket")
+  ok(S.lookKey(k.look) === "T03|K03|J03|S02" && S.isFav(S.toggleFav(k)) && S.rating(S.rate(k, 1)) === 1, "favorites and ratings work with it")
+  k = S.select(k, "t", "JJ"); ok(k.look.t === "T04" && !S.isOn(k, "k" as any, "T03"), "a shirt takes its place")
+  ok(eq(S.load(JSON.parse(JSON.stringify({ ...k, tab: "k" }))).tab, "k") && S.load({ look: { t: "T03", l: "", b: "J02", s: "S01", a: [] }, tab: "t" }).look.t === "T03", "the open tab is kept, and a tank top saved by an older version stays on") }
+
 // --- favorites + ratings
 st = { ...S.newState() }
 st = S.toggleFav(st); ok(S.isFav(st) && st.pref.fav[0] === "T04|-|J03|S02", "☆ adds the look")

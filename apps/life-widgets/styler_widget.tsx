@@ -67,7 +67,7 @@ export function StylerWidget() {
     <VStack spacing={7} frame={{ width: rw, height: fh }}>
       <HStack spacing={4}>
         {TABS.map(([k, ic]) => <Button buttonStyle="plain" intent={StylerTab(k)}>
-          <ZStack frame={{ width: Math.floor((rw - 16) / 5), height: tabH }}>
+          <ZStack frame={{ width: Math.floor((rw - 4 * (TABS.length - 1)) / TABS.length), height: tabH }}>
             <RoundedRectangle cornerRadius={9} fill={st.tab === k ? S.on : S.tab} />
             <Text font={15}>{ic}</Text>
           </ZStack>
