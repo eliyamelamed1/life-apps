@@ -38,6 +38,10 @@ jobs:
         working-directory: apps/life-dashboard
         run: |
           npx vite preview --host 127.0.0.1 --port 4173 --strictPort > preview.log 2>&1 &
+          sleep 3
+          # open Safari once first: its very first launch can outlast safaridriver's patience
+          xcrun simctl openurl "$UDID" http://127.0.0.1:4173/
+          sleep 45
           sudo safaridriver --enable
           safaridriver -p 4444 > safaridriver.log 2>&1 &
           sleep 5
