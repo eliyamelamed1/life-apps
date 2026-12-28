@@ -47,6 +47,15 @@ const covering = (css) => `
   if (top && b.contains(top)) return ''
   return top ? top.tagName.toLowerCase() + '.' + String(top.getAttribute('class') || '').split(' ')[0] : 'nothing: off screen'`
 
+// records where a tap really lands, so a missed WebDriver tap can be told from a dead button
+const LISTEN = `
+  window.__hits = []
+  for (const type of ['touchstart', 'pointerdown', 'click'])
+    addEventListener(type, (e) => window.__hits.push(type + ' ' + e.target.tagName.toLowerCase() + '.' + String(e.target.getAttribute('class') || '').split(' ')[0] + ' @' + Math.round(e.clientY ?? e.touches[0].clientY)), { capture: true, once: true })`
+const LANDED = `
+  const b = document.querySelector('nav.pnav button'), r = b.getBoundingClientRect()
+  return (window.__hits.join(', ') || 'no touch or click reached the page') + ' (tab middle @' + Math.round(r.y + r.height / 2) + ' of ' + innerHeight + ')'`
+
 // runs inside the page
 const METRICS = `
   if (!window.__errs) { window.__errs = []; addEventListener('error', (e) => window.__errs.push(String(e.message))) }
@@ -122,11 +131,13 @@ export async function check({ driver, base, out, appearances, setAppearance, sho
         const hash = await driver.js('return location.hash')
         return (hash.replace(/^#\/?/, '').split('?')[0] || 'home') === tab.toLowerCase()
       }
-      let ok = false, jsOk = null, covered = '', error = ''
+      let ok = false, jsOk = null, covered = '', landed = '', error = ''
       try {
         covered = await driver.js(covering(css))
+        await driver.js(LISTEN)
         await driver.tap(css)
         ok = await opened()
+        landed = await driver.js(LANDED)
         if (!ok) {
           // tells a dead button from a WebDriver tap that did not land; also lets the next tab start from here
           await driver.js(`document.querySelector(${JSON.stringify(css)}).click()`)
@@ -135,7 +146,7 @@ export async function check({ driver, base, out, appearances, setAppearance, sho
       } catch (e) {
         error = e.message
       }
-      report.taps.push({ tab, appearance, ok, jsOk, covered, error })
+      report.taps.push({ tab, appearance, ok, jsOk, covered, landed, error })
     }
   }
   report.problems = report.pages.reduce((n, p) => n + p.problems.length, 0) + report.taps.filter(tapProblem).length
@@ -151,7 +162,7 @@ const summary = (r, device) =>
     ...r.pages.map((p) => `| ${p.page} | ${p.appearance} | ${p.width}x${p.height} | ${p.down}px${p.below?.length ? ` (below: ${p.below.join(' / ')})` : ''} | ${p.problems.join('; ') || '-'} |`),
     '',
     `Tab taps: ${r.taps.filter((t) => t.ok).length}/${r.taps.length} opened by a WebDriver tap.`,
-    ...r.taps.filter((t) => !t.ok || t.covered).map((t) => `- ${t.appearance} ${t.tab}: tap ${t.ok ? 'ok' : 'did not open'}, click from code ${t.jsOk === null ? 'not needed' : t.jsOk ? 'opens' : 'does not open'}, covered by ${t.covered || 'nothing'} ${t.error}`),
+    ...r.taps.filter((t) => !t.ok || t.covered).map((t) => `- ${t.appearance} ${t.tab}: tap ${t.ok ? 'ok' : 'did not open'}, click from code ${t.jsOk === null ? 'not needed' : t.jsOk ? 'opens' : 'does not open'}, covered by ${t.covered || 'nothing'}, the tap: ${t.landed} ${t.error}`),
     '',
   ].join('\n')
 

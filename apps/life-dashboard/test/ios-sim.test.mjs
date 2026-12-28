@@ -44,7 +44,8 @@ test('walks all pages over WebDriver, taps the tabs and writes the report', asyn
       else if (req.url.endsWith('/element')) value = { 'element-6066-11e4-a52e-4f735466cecf': data.value }
       else if (req.url.includes('/click')) url = url.replace(/#.*/, '#/' + decodeURIComponent(req.url).match(/aria-label="(\w+)"/)[1].toLowerCase())
       else if (req.url.endsWith('/execute/sync')) {
-        if (data.script.includes('elementFromPoint')) value = ''
+        if (data.script.includes('__hits')) value = 'click button.on @787'
+        else if (data.script.includes('elementFromPoint')) value = ''
         else if (data.script.includes('location.hash')) value = url.slice(url.indexOf('#'))
         else value = { ...good, down: 40, dark: url.includes('run=dark'), lum: url.includes('run=dark') ? 0.1 : 1 }
       }
@@ -64,6 +65,7 @@ test('walks all pages over WebDriver, taps the tabs and writes the report', asyn
   assert.equal(shots.filter((f) => f.includes('-bottom')).length, 12)
   assert.equal(report.taps.length, 10)
   assert.deepEqual(report.taps.filter((t) => !t.ok || t.covered), [])
+  assert.equal(report.taps[0].landed, 'click button.on @787')
   assert.equal(report.problems, 0)
   assert.equal(JSON.parse(readFileSync(join(out, 'report.json'), 'utf8')).pages.length, 12)
   assert.ok(seen.includes('DELETE /session/s1'))
