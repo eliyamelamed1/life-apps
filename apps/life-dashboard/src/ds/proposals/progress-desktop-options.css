@@ -1,0 +1,44 @@
+@media (min-width: 641px) {
+html .pg-progress.pr-dkv .pr-dk { display: grid !important; height: calc(100vh - 0px); box-sizing: border-box; padding: 24px 28px 20px !important; gap: 0 32px !important; align-items: stretch !important; align-content: stretch !important; }
+html .pg-progress.pr-dkv .pr-dkl, html .pg-progress.pr-dkv .pr-cview, html .pg-progress.pr-dkv .pr-pN, html .pg-progress.pr-dkv .pr-pN > .pr-pt { display: contents !important; }
+html .pg-progress.pr-dkv .pr-pth { grid-area: pth; margin: 0 0 6px; }
+html .pg-progress.pr-dkv .pr-pam { grid-area: pam; min-height: 0; display: flex !important; align-items: center; justify-content: center; margin: 0 !important; }
+html body .pg-progress.pr-dkv .pr-pmD .pr-pamD .pr-pamsvg { max-height: 100% !important; height: 100% !important; width: auto !important; max-width: 100% !important; }
+html .pg-progress.pr-dkv .pr-dgw { grid-area: dgw; min-height: 0; margin-top: 10px; }
+html .pg-progress.pr-dkv .pr-pN > .pr-pr:not(.pr-pr2) { grid-area: pr; margin: 0 !important; align-self: start; }
+html .pg-progress.pr-dkv .pr-pN > .pr-pr2 { grid-area: pr2; margin: 14px 0 0 !important; align-self: start; }
+html .pg-progress.pr-dkv .pr-dkl > .pr-ars { grid-area: ars; display: block !important; margin: 0 !important; align-self: start; }
+html .pg-progress.pr-dkv .pr-dkr { grid-area: dkr; min-height: 0; max-height: none !important; overflow: auto; border-left: 0 !important; padding-left: 0 !important; }
+html .pg-progress.pr-dkv .pr-sech, html .pg-progress.pr-dkv .pr-dkh { font-size: var(--ds-t-sm); color: var(--ds-mut); font-weight: 500; margin: 0 0 6px; text-transform: none; }
+html .pg-progress.pr-dkv .pr-ars .pr-abf { background: #1f8a5b !important; }
+
+html .pg-progress.pr-dkA .pr-dk { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) !important; grid-template-rows: auto auto minmax(0, 1fr) auto auto !important;
+  grid-template-areas: "pth pr" "pam pr2" "pam dkr" "dgw dkr" "ars dkr"; }
+html .pg-progress.pr-dkA .pr-dkl > .pr-ars { margin-top: 16px !important; }
+html body .pg-progress.pr-dkA .pr-pmD .pr-pamD .pr-pamsvg { max-height: 420px !important; }
+html .pg-progress.pr-dkA .pr-pN > .pr-pr:not(.pr-pr2) { margin-top: 0 !important; }
+html .pg-progress.pr-dkA .pr-dkr { margin-top: 18px; padding-top: 14px !important; border-top: 1px solid #ececef; }
+html body .pg-progress.pr-dkA .pr-pmD .pr-p5g i { height: 16px !important; }
+html .pg-progress.pr-dkA .pr-pam { align-items: flex-start !important; }
+
+html .pg-progress.pr-dkB .pr-dk { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; grid-template-rows: auto 270px auto auto minmax(0, 1fr) !important;
+  grid-template-areas: "pth pth" "pam dgw" "pr dkr" "pr2 dkr" "ars dkr"; }
+html .pg-progress.pr-dkB .pr-dgw { align-self: center; margin: 0 0 0 12px; }
+html body .pg-progress.pr-dkB .pr-pmD .pr-p5g i { height: 20px !important; }
+html .pg-progress.pr-dkB .pr-pN > .pr-pr2 { border-top: 0; padding-top: 0 !important; }
+html .pg-progress.pr-dkB .pr-dkl > .pr-ars { margin-top: 16px !important; }
+html .pg-progress.pr-dkB .pr-dgw { max-width: 520px; justify-self: center; width: 100%; }
+html .pg-progress.pr-dkB .pr-pN > .pr-pr:not(.pr-pr2), html .pg-progress.pr-dkB .pr-dkr { margin-top: 20px !important; padding-top: 14px !important; border-top: 1px solid #ececef; }
+html .pg-progress.pr-dkB .pr-dkr { padding-left: 0 !important; }
+
+html .pg-progress.pr-dkC .pr-dk { grid-template-columns: 460px minmax(0, 1fr) !important; grid-template-rows: auto minmax(0, 1fr) auto auto auto !important; row-gap: 0 !important;
+  grid-template-areas: "pth dkr" "pam dkr" "dgw ars" "pr ars" "pr2 ars"; }
+html .pg-progress.pr-dkC .pr-pN > .pr-pr:not(.pr-pr2) { margin-top: 12px !important; }
+html body .pg-progress.pr-dkC .pr-pmD .pr-p5g i { height: 13px !important; }
+html .pg-progress.pr-dkC .pr-dk { column-gap: 0 !important; }
+html .pg-progress.pr-dkC .pr-pth, html .pg-progress.pr-dkC .pr-pam, html .pg-progress.pr-dkC .pr-dgw, html .pg-progress.pr-dkC .pr-pN > .pr-pr { margin-right: 28px !important; }
+html .pg-progress.pr-dkC .pr-dkr { border-left: 1px solid #ececef !important; padding: 2px 0 0 28px !important; }
+html .pg-progress.pr-dkC .pr-dkl > .pr-ars { border-left: 1px solid #ececef !important; border-top: 1px solid #ececef; margin: 0 !important; padding: 16px 0 0 28px !important; align-self: stretch; }
+html body .pg-progress.pr-dkC .pr-pmD .pr-pamD .pr-pamsvg { max-height: calc(100% - 40px) !important; }
+html .pg-progress.pr-dkC .pr-pN > .pr-pr:not(.pr-pr2) { margin-top: 16px !important; }
+}

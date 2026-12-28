@@ -1,0 +1,161 @@
+
+@media (prefers-color-scheme: dark) {
+
+  html:root body .pg-finance svg [fill="#e3ebfa"], html:root body .pg-finance svg [fill="#dbe6fb"], html:root body .pg-finance svg [fill="#eef3fc"] { fill: #1d2a40 !important }
+  html:root body .pg-finance svg [fill="#c4d6f7"], html:root body .pg-finance svg [fill="#c9daf5"] { fill: #2a3f63 !important }
+  html:root body .pg-finance svg [fill="#fff"], html:root body .pg-finance svg [fill="#ffffff"] { fill: #1c1c1e !important }
+  html:root body .pg-finance svg [stroke="#fff"], html:root body .pg-finance svg [stroke="#ffffff"] { stroke: #1c1c1e !important }
+  html:root body .pg-finance svg [stroke="#e5e7eb"] { stroke: #2e2e33 !important }
+  html:root body .pg-finance .fi-pch .fi-par { fill: #1d2a40 }
+
+  html:root body .pg-finance svg [fill="#8fb3f0"] { fill: #6c9bef !important }
+  html:root body .pg-finance [style*="#8fb3f0"] { background: #6c9bef !important }
+  html:root body .pg-finance [style*="#c4d6f7"] { background: #2a3f63 !important }
+
+  html:root body .pg-finance svg [stroke="#374151"] { stroke: #d4d4d8 !important }
+  html:root body .pg-finance svg [fill="#374151"] { fill: #d4d4d8 !important }
+  html:root body .pg-finance svg [stroke="#3b6fd8"] { stroke: #5b9bff !important }
+  html:root body .pg-finance svg [fill="#3b6fd8"] { fill: #5b9bff !important }
+  html:root body .pg-finance svg [stroke="#c27a1a"] { stroke: #e0a04a !important }
+  html:root body .pg-finance svg [fill="#a9640f"], html:root body .pg-finance svg [fill="#c27a1a"] { fill: #e9a956 !important }
+  html:root body .pg-finance svg [stroke="#8b5cf6"] { stroke: #a78bfa !important }
+  html:root body .pg-finance .fi-q4dot[style*="#374151"] { border-color: #d4d4d8 !important }
+  html:root body .pg-finance .fi-q4dot[style*="background:#374151"] { background: #d4d4d8 !important }
+  html:root body .pg-finance .fi-q4dot[style*="#3b6fd8"] { border-color: #5b9bff !important }
+  html:root body .pg-finance .fi-q4dot[style*="background:#3b6fd8"] { background: #5b9bff !important }
+  html:root body .pg-finance .fi-q4dot[style*="#c27a1a"] { border-color: #e0a04a !important }
+  html:root body .pg-finance .fi-q4dot[style*="background:#c27a1a"] { background: #e0a04a !important }
+  html:root body .pg-finance .fi-q4age b[style*="#374151"] { color: #d4d4d8 !important }
+  html:root body .pg-finance .fi-q4age b[style*="#3b6fd8"] { color: #5b9bff !important }
+  html:root body .pg-finance .fi-q4age b[style*="#a9640f"] { color: #e9a956 !important }
+
+  html:root body .pg-finance .bd-svg circle.bd-now, html:root body .pg-finance circle.bd-now { fill: #1c1c1e; stroke: #f4f4f5 }
+
+  html:root body .pg-travel svg .tv-c:not([class*="tv-is-"]) { fill: #3a3a40 !important; stroke: #1c1c1e !important }
+  html:root body .pg-travel svg .tv-c:not([class*="tv-is-"]):hover { fill: #46464d !important }
+  html:root body .pg-travel svg .tv-c.tv-is-list, html:root body .pg-travel svg .tv-mk.tv-is-list { fill: #1d2a40 !important }
+  html:root body .pg-travel svg .tv-c.tv-is-up, html:root body .pg-travel svg .tv-mk.tv-is-up { fill: #2a3f63 !important }
+
+  html:root body .pg-travel .tv-gshow-been .tv-lk-simple .tv-c.tv-is-list, html:root body .pg-travel .tv-gshow-been .tv-lk-simple .tv-c.tv-is-up,
+  html:root body .pg-travel .tv-gshow-want .tv-lk-simple .tv-c.tv-is-been { fill: #46464d !important; stroke: #1c1c1e !important }
+
+  html:root body .pg-travel .tv-lg-list { background: #1d2a40 !important }
+  html:root body .pg-travel .tv-lg-up { background: #2a3f63 !important }
+
+  html:root body .pg-progress .pr-spark path[fill="#e3f2ea"], html:root body .pg-progress .pr-sparkA path[fill="#e3f2ea"] { fill: #1d2a40 !important }
+
+  html:root body .pg-progress .pr-d7q, html:root body .pg-progress .pr-d7cap em { color: #5b9bff !important }
+
+  html:root body .pg-progress [style*="#eef3fc"] { background: #1d2a40 !important }
+  html:root body .pg-progress [style*="#c9daf5"] { background: #24406e !important }
+  html:root body .pg-progress [style*="#8fb3f0"] { background: #2f5fb0 !important }
+  html:root body .pg-progress [style*="#4f86e8"] { background: #4f86e8 !important }
+  html:root body .pg-progress [style*="#1d5fd6"] { background: #7aafff !important }
+
+  html:root body .pg-progress .pr-d7c:not([class*="pr-d7l"]) { background: #2a2a2d !important }
+  html:root body .pg-progress .pr-d7c.pr-d7qe { background: #232326 !important }
+
+  html:root:root body .pg-progress .pr-p5g i { background: #2a2a2d !important }
+  html:root:root body .pg-progress .pr-p5g i.x { background: transparent !important }
+  html:root:root body .pg-progress .pr-p5g i.f { background: #232326 !important; box-shadow: none !important }
+  html:root:root body .pg-progress .pr-p5g i.on, html:root:root body .pg-progress .pr-p5g i.on.l1 { background: #24406e !important }
+  html:root:root body .pg-progress .pr-p5g i.on.l2 { background: #3d74d6 !important }
+  html:root:root body .pg-progress .pr-p5g i.on.l3 { background: #7aafff !important }
+  html:root:root body .pg-progress .pr-p5g i.t { box-shadow: inset 0 0 0 2px #5b9bff !important }
+
+  html:root body .add input[type="text"], html:root body .add .pk { background: #2c2c30 }
+
+  html:root body .evc { background: #2c2c30 }
+  html:root body .d.sel { background: #232327 }
+  html:root body .d.sel .evc { background: #38383c }
+
+  html:root body .act i { background: #2a2a2d }
+  html:root body .act i.a1 { background: #1e3a6e }
+  html:root body .act i.a2 { background: #2856a8 }
+  html:root body .act i.a3 { background: #3478f6 }
+  html:root body .act i.a4 { background: #5a9bff }
+
+  html:root body .pg-styler .sty-ph:not(.sty-ph-none) { background: #2c2c30; padding: 3px }
+  html:root body .pg-styler .sty-ph img { border-radius: 4px }
+  html:root body .pg-styler .sty-sw, html:root body .pg-styler .sty-gdot:not(.sty-on) { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16) }
+
+  html:root:root body .pg-progress .pr-d7c:not([class*="pr-d7l"]):not(.pr-d7qe) { background: #34343a !important }
+
+  html:root:root body .pg-progress .pr-d7c.pr-d7qe { background: #383d4a !important }
+  html:root:root body .pg-progress .pr-d7c.pr-d7l0 { background: #22365c !important }
+  html:root:root body .pg-progress .pr-d7c.pr-d7l1 { background: #2c4f8c !important }
+  html:root:root body .pg-progress [style*="#eef3fc"] { background: #22365c !important }
+  html:root:root body .pg-progress [style*="#c9daf5"] { background: #2c4f8c !important }
+  html:root:root body .pg-progress .pr-p5g i { background: #34343a !important }
+  html:root:root body .pg-progress .pr-p5g i.on, html:root:root body .pg-progress .pr-p5g i.on.l1 { background: #2c4f8c !important }
+  html:root:root body .pg-progress .pr-d7m span, html:root:root body .pg-progress .pr-p5g em { color: #a1a1aa }
+
+  html:root:root body .d.hol .n, html:root:root body .d.sel.hol .n { color: #f4f4f5 }
+  html:root:root body .d.td.hol .n { color: var(--pri) }
+  html:root:root body .d.hol .n::after { content: ""; display: inline-block; width: 4px; height: 4px; border-radius: 50%; background: #a1a1aa; margin-left: 3px; vertical-align: 2px }
+  html:root body .evc { color: #c7c7cc }
+  html:root:root body .evc.more { color: #c7c7cc }
+
+  html:root:root body .pg-finance .fi-qh3a b, html:root:root body .pg-finance .fi-qh3b b,
+  html:root:root body .pg-finance .fi-q4nm b, html:root:root body .pg-finance .fi-qrv { color: #f4f4f5 }
+  html:root:root body .pg-finance .fi-qh3b span, html:root:root body .pg-finance .fi-qh3b em { color: #a1a1aa }
+
+  html:root:root body .pg-finance .bd-leg .bd-ctod { background: #715ce0 }
+  html:root:root body .pg-finance .bd-leg .bd-cfut, html:root:root body .pg-finance .bd-total .bd-ctod { background: #4a86ef }
+
+  html:root:root body .fseg button.on, html:root:root body .pg-finance .fi-qtg2 button.fi-on, html:root:root body .pg-finance .fi-seg button.fi-on,
+  html:root:root body .pg-progress .pr-segb.pr-on, html:root:root body .pg-progress .pr-qtab.pr-on, html:root:root body .pg-progress .pr-msw.pr-on,
+  html:root:root body .pg-travel .tv-gsw.tv-on, html:root:root body .pg-travel .tv-seg button.tv-on, html:root:root body .pg-styler .sty-seg button.sty-on { background: #4a4a50 !important; color: #fff !important }
+  html:root:root body .fseg button:not(.on), html:root:root body .pg-finance .fi-qtg2 button:not(.fi-on), html:root:root body .pg-finance .fi-seg button:not(.fi-on),
+  html:root:root body .pg-progress .pr-segb:not(.pr-on), html:root:root body .pg-progress .pr-qtab:not(.pr-on), html:root:root body .pg-progress .pr-msw:not(.pr-on),
+  html:root:root body .pg-travel .tv-gsw:not(.tv-on), html:root:root body .pg-travel .tv-seg button:not(.tv-on), html:root:root body .pg-styler .sty-seg button:not(.sty-on) { color: #a1a1aa }
+
+  html:root:root body .pg-travel .tv-phG svg .tv-c.tv-is-been, html:root:root body .pg-travel .tv-phG svg .tv-mk.tv-is-been { fill: #3a9e72 !important; stroke: #1c1c1e !important }
+  html:root:root body .pg-travel .tv-phG svg .tv-c.tv-is-list, html:root:root body .pg-travel .tv-phG svg .tv-c.tv-is-up,
+  html:root:root body .pg-travel .tv-phG svg .tv-mk.tv-is-list, html:root:root body .pg-travel .tv-phG svg .tv-mk.tv-is-up { fill: rgba(242, 180, 90, .30) !important; stroke: #f2b45a !important; stroke-width: 1.5px !important }
+
+  html:root:root body .pg-travel .tv-gd-b, html:root:root body .pg-travel .tv-gf.tv-off .tv-gd-b { background: #3a9e72 !important }
+  html:root:root body .pg-travel .tv-gf .tv-gd-w, html:root:root body .pg-travel .tv-gk .tv-gd-w { background: rgba(242, 180, 90, .30) !important; box-shadow: inset 0 0 0 1.5px #f2b45a !important }
+
+  html:root:root body .pg-travel .tv-gshow-been .tv-lk-simple .tv-c.tv-is-list, html:root:root body .pg-travel .tv-gshow-been .tv-lk-simple .tv-c.tv-is-up,
+  html:root:root body .pg-travel .tv-gshow-want .tv-lk-simple .tv-c.tv-is-been { fill: #46464d !important; stroke: #1c1c1e !important; stroke-width: .7px !important }
+
+  html:root body .pg-styler .sty-fig img { filter: brightness(.9) }
+}
+
+@media (prefers-color-scheme: dark) {
+  html:root:root body .pg-travel svg .tv-c:not(.tv-is-list):not(.tv-is-up):not(.tv-is-sel):not(.tv-is-hit) { stroke: #1c1c1e !important; stroke-width: .9px !important }
+  html:root:root body .pg-travel .tv-lg-been { background: #709eec !important }
+  html:root:root body .pg-travel .tv-pg.tv-phone svg .tv-c:not(.tv-is-been):not(.tv-is-list):not(.tv-is-up):not(.tv-is-sel):not(.tv-is-hit), html:root:root body .pg-travel .tv-phG svg .tv-c:not(.tv-is-been):not(.tv-is-list):not(.tv-is-up):not(.tv-is-sel):not(.tv-is-hit) { stroke-width: .75px !important }
+
+  html:root:root body .pg-travel .tv-phG svg .tv-c.tv-is-been:not(.tv-is-sel):not(.tv-is-hit) { fill: #709eec !important; stroke: #1c1c1e !important }
+  html:root:root body .pg-travel .tv-phG svg .tv-mk.tv-is-been { fill: #8fb8ff !important; stroke: #1c1c1e !important }
+  html:root:root body .pg-travel .tv-phG svg .tv-c.tv-is-list:not(.tv-is-sel):not(.tv-is-hit) { fill: #3a2a1a !important; stroke: #f0a05a !important; stroke-dasharray: none !important; stroke-width: 1px !important }
+  html:root:root body .pg-travel .tv-phG svg .tv-c.tv-is-up:not(.tv-is-sel):not(.tv-is-hit) { fill: #5a3a1c !important; stroke: #f0a05a !important; stroke-dasharray: none !important; stroke-width: 1.2px !important }
+  html:root:root body .pg-travel .tv-phG svg .tv-mk.tv-is-list, html:root:root body .pg-travel .tv-phG svg .tv-mk.tv-is-up { fill: #3a2a1a !important; stroke: #f0a05a !important }
+  html:root:root body .pg-travel .tv-gd-b, html:root:root body .pg-travel .tv-gf.tv-off .tv-gd-b { background: #709eec !important }
+  html:root:root body .pg-travel .tv-gf .tv-gd-w, html:root:root body .pg-travel .tv-gk .tv-gd-w, html:root:root body .pg-travel .tv-gf.tv-off .tv-gd-w { box-shadow: none !important; border: 1.5px solid #f0a05a !important; background: #3a2a1a !important }
+  html:root:root body .pg-travel .tv-phG .tv-gf.tv-on[data-v="been"] { background: #1d2a40 !important; border-color: #5b9bff !important; color: #8fb8ff !important }
+  html:root:root body .pg-travel .tv-phG .tv-gf.tv-on[data-v="want"] { background: #3a2a1a !important; border-color: #f0a05a !important; color: #f2b77a !important }
+  html:root:root body .pg-travel .tv-phG .tv-gc-b { background: #1d2a40 !important; color: #8fb8ff !important }
+  html:root:root body .pg-travel .tv-phG .tv-gc-w { background: #3a2a1a !important; color: #f2b77a !important; box-shadow: none !important }
+  html:root:root body .pg-travel .tv-phG .tv-gc-u { background: #3a2a1a !important; color: #f2b77a !important; box-shadow: inset 0 0 0 1.5px #f0a05a !important }
+  html:root:root body .pg-travel .tv-phG .tv-gsec-b b { color: #8fb8ff !important }
+  html:root:root body .pg-travel .tv-phG .tv-gsec-w b { color: #f2b77a !important }
+
+  html:root:root body .pg-travel svg .tv-c.tv-is-list:not(.tv-is-sel):not(.tv-is-hit), html:root:root body .pg-travel svg .tv-mk.tv-is-list { fill: #3a2a1a !important; stroke: #f0a05a !important }
+  html:root:root body .pg-travel svg .tv-c.tv-is-up:not(.tv-is-sel):not(.tv-is-hit), html:root:root body .pg-travel svg .tv-mk.tv-is-up { fill: #5a3a1c !important; stroke: #f0a05a !important }
+  html:root:root body .pg-travel .tv-lg-list { background: #3a2a1a !important; border-color: #f0a05a !important }
+  html:root:root body .pg-travel .tv-lg-up { background: #5a3a1c !important; border-color: #f0a05a !important }
+
+  html:root:root body .pg-travel svg .tv-c.tv-is-list:not(.tv-is-sel):not(.tv-is-hit):not(.tv-x), html:root:root body .pg-travel .tv-phG svg .tv-c.tv-is-list:not(.tv-is-sel):not(.tv-is-hit):not(.tv-x) { fill: #a8693a !important; stroke: #1c1c1e !important; stroke-dasharray: none !important; stroke-width: .9px !important }
+  html:root:root body .pg-travel svg .tv-c.tv-is-up:not(.tv-is-sel):not(.tv-is-hit):not(.tv-x), html:root:root body .pg-travel .tv-phG svg .tv-c.tv-is-up:not(.tv-is-sel):not(.tv-is-hit):not(.tv-x) { fill: #f0963f !important; stroke: #1c1c1e !important; stroke-dasharray: none !important; stroke-width: .9px !important }
+  html:root:root body .pg-travel svg .tv-mk.tv-is-list:not(.tv-x) { fill: #d08a45 !important; stroke: none !important }
+  html:root:root body .pg-travel svg .tv-mk.tv-is-up:not(.tv-x) { fill: #e89a50 !important; stroke: none !important }
+  html:root:root body .pg-travel svg .tv-mk.tv-is-been:not(.tv-x) { stroke: none !important }
+  html:root:root body .pg-travel .tv-gf .tv-gd-w, html:root:root body .pg-travel .tv-gk .tv-gd-w, html:root:root body .pg-travel .tv-gf.tv-off .tv-gd-w { border: 0 !important; background: #d08a45 !important }
+  html:root:root body .pg-travel .tv-phG .tv-gc-u { box-shadow: none !important }
+  html:root:root body .pg-travel .tv-lg-list { background: #a8693a !important; border: 0 !important }
+  html:root:root body .pg-travel .tv-lg-up { background: #f0963f !important; border: 0 !important }
+  html:root:root body .pg-travel .tv-fl { background: #6b4a2a !important }
+}
