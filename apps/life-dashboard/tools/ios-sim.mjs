@@ -34,6 +34,19 @@ export function findProblems(m, appearance) {
   return out
 }
 
+export function tapProblem(t) {
+  if (t.covered) return `covered by ${t.covered}`
+  if (!t.ok && !t.jsOk) return 'does not open'
+  return null
+}
+
+// runs inside the page: what a finger in the middle of the button would hit, '' when it is the button itself
+const covering = (css) => `
+  const b = document.querySelector(${JSON.stringify(css)}), r = b.getBoundingClientRect()
+  const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+  if (top && b.contains(top)) return ''
+  return top ? top.tagName.toLowerCase() + '.' + String(top.getAttribute('class') || '').split(' ')[0] : 'nothing: off screen'`
+
 // runs inside the page
 const METRICS = `
   if (!window.__errs) { window.__errs = []; addEventListener('error', (e) => window.__errs.push(String(e.message))) }
@@ -49,6 +62,7 @@ const METRICS = `
     sideways: Math.max(de.scrollWidth - w, 0),
     wide: wide.slice(0, 4).map((e) => e.tagName.toLowerCase() + '.' + String(e.getAttribute('class') || '').split(' ')[0]),
     down: Math.round(down),
+    below: down > 8 ? all.filter((e) => !e.firstElementChild && e.textContent.trim() && e.getBoundingClientRect().top < innerHeight + down && e.getBoundingClientRect().bottom > innerHeight + 1).slice(0, 4).map((e) => e.textContent.trim().slice(0, 30)) : [],
     text: (document.getElementById('root')?.innerText || '').trim().length,
     lum: (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255,
     dark: matchMedia('(prefers-color-scheme: dark)').matches,
@@ -102,19 +116,29 @@ export async function check({ driver, base, out, appearances, setAppearance, sho
     await driver.go(urlFor(base, 'home', `${appearance}-tap`))
     await sleep(settle)
     for (const tab of TABS) {
-      let ok = false, error = ''
-      try {
-        await driver.tap(`nav.pnav button[aria-label="${tab}"]`)
+      const css = `nav.pnav button[aria-label="${tab}"]`
+      const opened = async () => {
         await sleep(settle / 3)
         const hash = await driver.js('return location.hash')
-        ok = (hash.replace(/^#\/?/, '').split('?')[0] || 'home') === tab.toLowerCase()
+        return (hash.replace(/^#\/?/, '').split('?')[0] || 'home') === tab.toLowerCase()
+      }
+      let ok = false, jsOk = null, covered = '', error = ''
+      try {
+        covered = await driver.js(covering(css))
+        await driver.tap(css)
+        ok = await opened()
+        if (!ok) {
+          // tells a dead button from a WebDriver tap that did not land; also lets the next tab start from here
+          await driver.js(`document.querySelector(${JSON.stringify(css)}).click()`)
+          jsOk = await opened()
+        }
       } catch (e) {
         error = e.message
       }
-      report.taps.push({ tab, appearance, ok, error })
+      report.taps.push({ tab, appearance, ok, jsOk, covered, error })
     }
   }
-  report.problems = report.pages.reduce((n, p) => n + p.problems.length, 0) + report.taps.filter((t) => !t.ok).length
+  report.problems = report.pages.reduce((n, p) => n + p.problems.length, 0) + report.taps.filter(tapProblem).length
   writeFileSync(`${out}/report.json`, JSON.stringify(report, null, 2))
   return report
 }
@@ -124,9 +148,10 @@ const summary = (r, device) =>
     `## iOS Simulator: ${device}, demo data only`,
     '| page | theme | screen | scroll down | problems |',
     '| --- | --- | --- | --- | --- |',
-    ...r.pages.map((p) => `| ${p.page} | ${p.appearance} | ${p.width}x${p.height} | ${p.down}px | ${p.problems.join('; ') || '-'} |`),
+    ...r.pages.map((p) => `| ${p.page} | ${p.appearance} | ${p.width}x${p.height} | ${p.down}px${p.below?.length ? ` (below: ${p.below.join(' / ')})` : ''} | ${p.problems.join('; ') || '-'} |`),
     '',
-    `Tab taps: ${r.taps.filter((t) => t.ok).length}/${r.taps.length} ok. ${r.taps.filter((t) => !t.ok).map((t) => `${t.appearance} ${t.tab}: ${t.error || 'did not open'}`).join('; ')}`,
+    `Tab taps: ${r.taps.filter((t) => t.ok).length}/${r.taps.length} opened by a WebDriver tap.`,
+    ...r.taps.filter((t) => !t.ok || t.covered).map((t) => `- ${t.appearance} ${t.tab}: tap ${t.ok ? 'ok' : 'did not open'}, click from code ${t.jsOk === null ? 'not needed' : t.jsOk ? 'opens' : 'does not open'}, covered by ${t.covered || 'nothing'} ${t.error}`),
     '',
   ].join('\n')
 

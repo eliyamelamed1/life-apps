@@ -5,7 +5,7 @@ import { createServer } from 'node:http'
 import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { PAGES, urlFor, findProblems, connect, check, pickDevice } from '../tools/ios-sim.mjs'
+import { PAGES, urlFor, findProblems, connect, check, pickDevice, tapProblem } from '../tools/ios-sim.mjs'
 
 const good = { width: 402, height: 700, sideways: 0, down: 0, wide: [], text: 500, lum: 1, dark: false, errors: [], nav: ['Progress'] }
 
@@ -43,7 +43,11 @@ test('walks all pages over WebDriver, taps the tabs and writes the report', asyn
       else if (req.url.endsWith('/url') && req.method === 'POST') url = data.url
       else if (req.url.endsWith('/element')) value = { 'element-6066-11e4-a52e-4f735466cecf': data.value }
       else if (req.url.includes('/click')) url = url.replace(/#.*/, '#/' + decodeURIComponent(req.url).match(/aria-label="(\w+)"/)[1].toLowerCase())
-      else if (req.url.endsWith('/execute/sync')) value = data.script.includes('location.hash') ? url.slice(url.indexOf('#')) : { ...good, down: 40, dark: url.includes('run=dark'), lum: url.includes('run=dark') ? 0.1 : 1 }
+      else if (req.url.endsWith('/execute/sync')) {
+        if (data.script.includes('elementFromPoint')) value = ''
+        else if (data.script.includes('location.hash')) value = url.slice(url.indexOf('#'))
+        else value = { ...good, down: 40, dark: url.includes('run=dark'), lum: url.includes('run=dark') ? 0.1 : 1 }
+      }
       res.setHeader('content-type', 'application/json')
       res.end(JSON.stringify({ value }))
     })
@@ -59,7 +63,7 @@ test('walks all pages over WebDriver, taps the tabs and writes the report', asyn
   assert.equal(shots.filter((f) => !f.includes('-bottom')).length, 12)
   assert.equal(shots.filter((f) => f.includes('-bottom')).length, 12)
   assert.equal(report.taps.length, 10)
-  assert.deepEqual(report.taps.filter((t) => !t.ok), [])
+  assert.deepEqual(report.taps.filter((t) => !t.ok || t.covered), [])
   assert.equal(report.problems, 0)
   assert.equal(JSON.parse(readFileSync(join(out, 'report.json'), 'utf8')).pages.length, 12)
   assert.ok(seen.includes('DELETE /session/s1'))
@@ -74,4 +78,11 @@ test('picks the iPhone 17 on the newest iOS, never the Pro', () => {
   } }
   assert.equal(pickDevice(list, 'iPhone 17').udid, 'new')
   assert.equal(pickDevice(list, 'iPhone 99'), null)
+})
+
+test('a failed tap is the page\'s fault only when the tab is covered or dead even to code', () => {
+  assert.equal(tapProblem({ ok: true, covered: '' }), null)
+  assert.match(tapProblem({ ok: true, covered: 'div.sheet' }), /covered by div.sheet/)
+  assert.match(tapProblem({ ok: false, jsOk: false, covered: '' }), /does not open/)
+  assert.equal(tapProblem({ ok: false, jsOk: true, covered: '' }), null)
 })
